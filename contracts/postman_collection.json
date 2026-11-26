@@ -1,0 +1,284 @@
+{
+  "info": {
+    "name": "SNMP MIB Browser API",
+    "description": "SNMP MIB Browser REST API collection for Postman",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8085",
+      "type": "string"
+    },
+    {
+      "key": "profileId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "0. System Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/health",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "health"]
+        }
+      }
+    },
+    {
+      "name": "1. Create Connection Profile (SNMPv2c)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "var jsonData = pm.response.json();",
+              "if (jsonData.id) {",
+              "    pm.collectionVariables.set('profileId', jsonData.id);",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Local-SNMP-Agent\",\n  \"host\": \"127.0.0.1\",\n  \"port\": 161,\n  \"version\": \"v2c\",\n  \"community\": \"public\",\n  \"timeoutMs\": 3000,\n  \"retries\": 1\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/connections",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "connections"]
+        }
+      }
+    },
+    {
+      "name": "2. Create Connection Profile (SNMPv3 AuthPriv)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Border-Gateway-V3\",\n  \"host\": \"10.10.0.1\",\n  \"port\": 161,\n  \"version\": \"v3\",\n  \"v3\": {\n    \"securityName\": \"secOpsAdmin\",\n    \"securityLevel\": \"AuthPriv\",\n    \"authProtocol\": \"SHA256\",\n    \"authPassword\": \"MyAuthPassword2026!\",\n    \"privProtocol\": \"AES128\",\n    \"privPassword\": \"MyPrivPassword2026!\"\n  },\n  \"timeoutMs\": 4000,\n  \"retries\": 2\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/connections",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "connections"]
+        }
+      }
+    },
+    {
+      "name": "3. List All Saved Connections (Masked)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/connections",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "connections"]
+        }
+      }
+    },
+    {
+      "name": "4. Get Connection By ID",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/connections/{{profileId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "connections", "{{profileId}}"]
+        }
+      }
+    },
+    {
+      "name": "5. Test Saved Connection Reachability (Ping via Go Engine)",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/connections/{{profileId}}/test",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "connections", "{{profileId}}", "test"]
+        }
+      }
+    },
+    {
+      "name": "6. Test Ad-Hoc Connection Reachability (Without Saving)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"host\": \"127.0.0.1\",\n  \"port\": 161,\n  \"version\": \"v2c\",\n  \"community\": \"public\",\n  \"timeoutMs\": 2000,\n  \"retries\": 1\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/connections/test-adhoc",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "connections", "test-adhoc"]
+        }
+      }
+    },
+    {
+      "name": "7. Delete Connection By ID",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/connections/{{profileId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "connections", "{{profileId}}"]
+        }
+      }
+    },
+    {
+      "name": "8. SNMP GET (By Profile ID)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"profileId\": \"{{profileId}}\",\n  \"oids\": [\"1.3.6.1.2.1.1.1.0\", \"1.3.6.1.2.1.1.3.0\", \"1.3.6.1.2.1.1.5.0\"]\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/snmp/get",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "snmp", "get"]
+        }
+      }
+    },
+    {
+      "name": "9. SNMP GETNEXT (Ad-Hoc Target)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"target\": {\n    \"host\": \"127.0.0.1\",\n    \"port\": 161,\n    \"version\": \"v2c\",\n    \"community\": \"public\"\n  },\n  \"oids\": [\"1.3.6.1.2.1.1.1.0\"]\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/snmp/getnext",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "snmp", "getnext"]
+        }
+      }
+    },
+    {
+      "name": "10. SNMP GETBULK",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"profileId\": \"{{profileId}}\",\n  \"oids\": [\"1.3.6.1.2.1.1\"],\n  \"nonRepeaters\": 0,\n  \"maxRepetitions\": 10\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/snmp/getbulk",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "snmp", "getbulk"]
+        }
+      }
+    },
+    {
+      "name": "11. SNMP WALK (Subtree)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"profileId\": \"{{profileId}}\",\n  \"oids\": [\"1.3.6.1.2.1.1\"]\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/snmp/walk",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "snmp", "walk"]
+        }
+      }
+    },
+    {
+      "name": "12. SNMP SET",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"profileId\": \"{{profileId}}\",\n  \"setVariables\": [\n    {\n      \"oid\": \"1.3.6.1.2.1.1.5.0\",\n      \"type\": \"OctetString\",\n      \"value\": \"updated-router-name\"\n    }\n  ]\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/snmp/set",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "snmp", "set"]
+        }
+      }
+    },
+    {
+      "name": "13. SNMP PING",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"profileId\": \"{{profileId}}\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/snmp/ping",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "snmp", "ping"]
+        }
+      }
+    }
+  ]
+}
