@@ -1,0 +1,91 @@
+package com.snmp.browser.verticle.http;
+
+import com.snmp.browser.handler.ConnectionHandler;
+import com.snmp.browser.handler.HealthHandler;
+import com.snmp.browser.handler.SnmpOperationHandler;
+import com.snmp.browser.service.impl.SnmpOperationServiceImpl;
+import io.vertx.core.AbstractVerticle;
+import io.vertx.core.Promise;
+import io.vertx.core.http.HttpMethod;
+import io.vertx.ext.web.Router;
+import io.vertx.ext.web.handler.BodyHandler;
+import io.vertx.ext.web.handler.CorsHandler;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.Set;
+
+/**
+ * HTTP REST Gateway Verticle.
+ * Declaratively defines routes and delegates execution to dedicated Handlers.
+ */
+public class HttpServerVerticle extends AbstractVerticle {
+
+    private static final Logger log = LoggerFactory.getLogger(HttpServerVerticle.class);
+
+    @Override
+    public void start(Promise<Void> startPromise) {
+        int port = resolveHttpPort();
+        Router router = Router.router(vertx);
+
+        // 1. CORS Configuration for Client SPAs
+        router.route().handler(CorsHandler.create()
+            .addOrigin("*")
+            .allowedMethods(Set.of(HttpMethod.GET, HttpMethod.POST, HttpMethod.PUT, HttpMethod.DELETE, HttpMethod.OPTIONS))
+            .allowedHeaders(Set.of("Content-Type", "Authorization", "X-Requested-With")));
+
+        // 2. Global Body Handler
+        router.route().handler(BodyHandler.create());
+
+        // 3. Initialize Controller Handlers
+        HealthHandler healthHandler = new HealthHandler();
+        ConnectionHandler connectionHandler = new ConnectionHandler(vertx);
+        SnmpOperationHandler snmpHandler = new SnmpOperationHandler(new SnmpOperationServiceImpl(vertx));
+
+        // 4. Route Mapping
+        router.get("/api/v1/health").handler(healthHandler);
+
+        router.post("/api/v1/connections").handler(connectionHandler::handleCreate);
+        router.get("/api/v1/connections").handler(connectionHandler::handleList);
+        router.get("/api/v1/connections/:id").handler(connectionHandler::handleGet);
+        router.put("/api/v1/connections/:id").handler(connectionHandler::handleUpdate);
+        router.delete("/api/v1/connections/:id").handler(connectionHandler::handleDelete);
+        router.post("/api/v1/connections/:id/test").handler(connectionHandler::handleTestSaved);
+        router.post("/api/v1/connections/test-adhoc").handler(connectionHandler::handleTestAdhoc);
+
+        router.post("/api/v1/snmp/get").handler(snmpHandler::handleGet);
+        router.post("/api/v1/snmp/getnext").handler(snmpHandler::handleGetNext);
+        router.post("/api/v1/snmp/getbulk").handler(snmpHandler::handleGetBulk);
+        router.post("/api/v1/snmp/walk").handler(snmpHandler::handleWalk);
+        router.post("/api/v1/snmp/set").handler(snmpHandler::handleSet);
+        router.post("/api/v1/snmp/ping").handler(snmpHandler::handlePing);
+
+        // 5. Start Server
+        vertx.createHttpServer()
+            .requestHandler(router)
+            .listen(port)
+            .onSuccess(server -> {
+                log.info("HTTP REST Gateway listening on port {}", server.actualPort());
+                startPromise.complete();
+            })
+            .onFailure(err -> {
+                log.error("Failed to bind HTTP server to port {}", port, err);
+                startPromise.fail(err);
+            });
+    }
+
+    private int resolveHttpPort() {
+        if (config().containsKey("http.port")) {
+            return config().getInteger("http.port");
+        }
+        String sysProp = System.getProperty("http.port");
+        if (sysProp != null && !sysProp.isBlank()) {
+            return Integer.parseInt(sysProp);
+        }
+        String envPort = System.getenv("HTTP_PORT");
+        if (envPort != null && !envPort.isBlank()) {
+            return Integer.parseInt(envPort);
+        }
+        return 8085;
+    }
+}
