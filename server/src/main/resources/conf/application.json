@@ -1,0 +1,12 @@
+{
+  "http.port": 8085,
+  "engine.binary.path": "engine/bin/snmp-engine",
+  "postgres": {
+    "host": "localhost",
+    "port": 5432,
+    "database": "mibrowser",
+    "user": "mibrowser",
+    "password": "postgres",
+    "maxSize": 5
+  }
+}

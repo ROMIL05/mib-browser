@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SnmpRequestEnvelope",
+  "description": "Standardized request payload passed to Go engine via STDIN",
+  "type": "object",
+  "required": ["requestId", "action", "timeoutMs"],
+  "properties": {
+    "requestId": {
+      "type": "string",
+      "description": "Unique UUID v4 tracking this operation across Java and Go boundaries"
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "SNMP_GET",
+        "SNMP_GETNEXT",
+        "SNMP_GETBULK",
+        "SNMP_WALK",
+        "SNMP_SET",
+        "SNMP_TABLE",
+        "SNMP_PING",
+        "STREAM_POLL",
+        "SCAN_SUBNET",
+        "CHECK_CREDENTIALS",
+        "PARSE_MIB"
+      ]
+    },
+    "timeoutMs": {
+      "type": "integer",
+      "minimum": 100,
+      "maximum": 60000,
+      "default": 3000
+    },
+    "retries": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5,
+      "default": 1
+    },
+    "target": {
+      "type": "object",
+      "required": ["host", "port", "version"],
+      "properties": {
+        "host": { "type": "string" },
+        "port": { "type": "integer", "default": 161 },
+        "version": { "type": "string", "enum": ["v1", "v2c", "v3"] },
+        "community": { "type": "string" },
+        "v3": {
+          "type": "object",
+          "properties": {
+            "securityName": { "type": "string" },
+            "securityLevel": { "type": "string", "enum": ["NoAuthNoPriv", "AuthNoPriv", "AuthPriv"] },
+            "authProtocol": { "type": "string", "enum": ["MD5", "SHA", "SHA224", "SHA256", "SHA384", "SHA512"] },
+            "authPassword": { "type": "string" },
+            "privProtocol": { "type": "string", "enum": ["DES", "AES", "AES192", "AES256"] },
+            "privPassword": { "type": "string" },
+            "contextName": { "type": "string" },
+            "engineId": { "type": "string" }
+          }
+        }
+      }
+    },
+    "params": {
+      "type": "object",
+      "properties": {
+        "oids": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "nonRepeaters": { "type": "integer", "default": 0 },
+        "maxRepetitions": { "type": "integer", "default": 10 },
+        "setVariables": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["oid", "type", "value"],
+            "properties": {
+              "oid": { "type": "string" },
+              "type": { "type": "string" },
+              "value": {}
+            }
+          }
+        },
+        "pollIntervalMs": { "type": "integer", "default": 1000 },
+        "ipRange": { "type": "string" },
+        "communities": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "mibFilePath": { "type": "string" }
+      }
+    }
+  }
+}

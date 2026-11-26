@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SnmpStreamEnvelopes",
+  "description": "Newline-delimited stream schemas for live metrics (STREAM_POLL) and traps (LISTEN_TRAPS)",
+  "oneOf": [
+    {
+      "title": "StreamMetric",
+      "type": "object",
+      "required": ["streamType", "timestamp", "oid", "type", "value"],
+      "properties": {
+        "streamType": { "type": "string", "const": "METRIC" },
+        "timestamp": { "type": "integer", "description": "Epoch milliseconds" },
+        "oid": { "type": "string" },
+        "name": { "type": "string", "description": "Resolved symbolic name e.g. ifInOctets.1" },
+        "type": { "type": "string", "description": "SNMP ASN.1 data type" },
+        "value": { "description": "Raw numeric, string, or boolean value" },
+        "formattedValue": { "type": "string", "description": "Human-formatted value representation" }
+      }
+    },
+    {
+      "title": "TrapEvent",
+      "type": "object",
+      "required": ["streamType", "timestamp", "sourceIp", "version"],
+      "properties": {
+        "streamType": { "type": "string", "const": "TRAP" },
+        "timestamp": { "type": "integer", "description": "Epoch milliseconds" },
+        "sourceIp": { "type": "string" },
+        "version": { "type": "string", "enum": ["v1", "v2c", "v3"] },
+        "enterprise": { "type": "string" },
+        "genericTrap": { "type": "integer" },
+        "specificTrap": { "type": "integer" },
+        "trapOid": { "type": "string" },
+        "trapName": { "type": "string" },
+        "variables": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["oid", "type", "value"],
+            "properties": {
+              "oid": { "type": "string" },
+              "name": { "type": "string" },
+              "type": { "type": "string" },
+              "value": {},
+              "formattedValue": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

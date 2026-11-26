@@ -1,0 +1,4 @@
+github.com/golangsnmp/gomib v0.13.2 h1:6PxzKt34PQCWwppZhDBi5c1uFQ0Ve70RpVYnqKwddWQ=
+github.com/golangsnmp/gomib v0.13.2/go.mod h1:kMhPC1hIlPUf2glrzy0uQV17TBQtwsm5zVuRW/emGbk=
+github.com/gosnmp/gosnmp v1.47.0 h1:nQ0H9erruu03QP0lviAJ6vB6iiIGE0R5u73MKFr6QPs=
+github.com/gosnmp/gosnmp v1.47.0/go.mod h1:LWPVcDKeRsiioQGeITGTQha4mdlx9lgmRmXz6zGINQ4=

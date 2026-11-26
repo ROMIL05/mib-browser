@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SnmpResponseEnvelope",
+  "description": "Standardized response payload emitted by Go engine via STDOUT",
+  "type": "object",
+  "required": ["requestId", "status", "executionTimeMs"],
+  "properties": {
+    "requestId": {
+      "type": "string",
+      "description": "Matches the requestId provided in the input request"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["SUCCESS", "ERROR"]
+    },
+    "executionTimeMs": {
+      "type": "integer",
+      "description": "Wall-clock execution duration measured inside the Go engine"
+    },
+    "data": {
+      "type": ["object", "null"],
+      "description": "Payload containing operation-specific output when status == SUCCESS"
+    },
+    "error": {
+      "type": ["object", "null"],
+      "description": "Detailed error object when status == ERROR",
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "INVALID_REQUEST",
+            "SNMP_TIMEOUT",
+            "AUTH_FAILED",
+            "NO_SUCH_NAME",
+            "BAD_VALUE",
+            "READ_ONLY",
+            "GEN_ERR",
+            "CONNECTION_REFUSED",
+            "RESOURCE_EXHAUSTED",
+            "INTERNAL_ERROR"
+          ]
+        },
+        "message": { "type": "string" },
+        "details": { "type": "string" }
+      },
+      "required": ["code", "message"]
+    }
+  }
+}
