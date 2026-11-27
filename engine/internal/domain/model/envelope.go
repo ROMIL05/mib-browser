@@ -11,6 +11,7 @@ const (
 	ActionSnmpSet          ActionType = "SNMP_SET"
 	ActionSnmpTable        ActionType = "SNMP_TABLE"
 	ActionSnmpPing         ActionType = "SNMP_PING"
+	ActionPingRange        ActionType = "PING_RANGE"
 	ActionStreamPoll       ActionType = "STREAM_POLL"
 	ActionScanSubnet       ActionType = "SCAN_SUBNET"
 	ActionCheckCredentials ActionType = "CHECK_CREDENTIALS"
@@ -69,6 +70,8 @@ type RequestParams struct {
 	ParentOID      string         `json:"parentOid,omitempty"`
 	Query          string         `json:"query,omitempty"`
 	Limit          int            `json:"limit,omitempty"`
+	Concurrency    int            `json:"concurrency,omitempty"`
+	ReachableOnly  bool           `json:"reachableOnly,omitempty"`
 }
 
 // ResponseEnvelope is the single JSON envelope emitted via STDOUT for CLI operations

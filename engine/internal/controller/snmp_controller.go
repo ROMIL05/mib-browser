@@ -111,6 +111,50 @@ func (c *SnmpController) Handle(req model.RequestEnvelope) model.ResponseEnvelop
 			return errorResponse(req.RequestID, startTime, snmpErr)
 		}
 		return successResponse(req.RequestID, startTime, parsed)
+
+	case model.ActionPingRange:
+		ipRange := resolveIPRange(req)
+		concurrency := 0
+		reachableOnly := false
+		if req.Params != nil {
+			concurrency = req.Params.Concurrency
+			reachableOnly = req.Params.ReachableOnly
+		}
+		summary, snmpErr := c.snmpService.PingRange(req.Target, ipRange, req.TimeoutMs, req.Retries, concurrency, reachableOnly)
+		if snmpErr != nil {
+			return errorResponse(req.RequestID, startTime, snmpErr)
+		}
+		return successResponse(req.RequestID, startTime, summary)
+
+	case model.ActionScanSubnet:
+		ipRange := resolveIPRange(req)
+		var oids []string
+		concurrency := 0
+		reachableOnly := false
+		if req.Params != nil {
+			oids = c.resolveOidsIfNamed(req.Params.OIDs)
+			concurrency = req.Params.Concurrency
+			reachableOnly = req.Params.ReachableOnly
+		}
+		summary, snmpErr := c.snmpService.ScanSubnet(req.Target, ipRange, oids, req.TimeoutMs, req.Retries, concurrency, reachableOnly, c.enrichMetrics)
+		if snmpErr != nil {
+			return errorResponse(req.RequestID, startTime, snmpErr)
+		}
+		return successResponse(req.RequestID, startTime, summary)
+
+	case model.ActionCheckCredentials:
+		ipRange := resolveIPRange(req)
+		var communities []string
+		concurrency := 0
+		if req.Params != nil {
+			communities = req.Params.Communities
+			concurrency = req.Params.Concurrency
+		}
+		summary, snmpErr := c.snmpService.CheckCredentials(req.Target, ipRange, communities, req.TimeoutMs, req.Retries, concurrency)
+		if snmpErr != nil {
+			return errorResponse(req.RequestID, startTime, snmpErr)
+		}
+		return successResponse(req.RequestID, startTime, summary)
 	}
 
 	// All SNMP network actions require a valid target host
@@ -208,6 +252,20 @@ func (c *SnmpController) Handle(req model.RequestEnvelope) model.ResponseEnvelop
 			"count":   len(enriched),
 		})
 
+	case model.ActionSnmpTable:
+		oids := extractOIDs(req.Params)
+		tableOid := ""
+		if len(oids) > 0 {
+			tableOid = oids[0]
+		} else if req.Params != nil {
+			tableOid = req.Params.Query
+		}
+		table, err := c.snmpService.GetTable(req.Target, tableOid, req.TimeoutMs, req.Retries, c.mibService, c.enrichMetrics)
+		if err != nil {
+			return errorResponse(req.RequestID, startTime, err)
+		}
+		return successResponse(req.RequestID, startTime, table)
+
 	default:
 		return errorResponse(req.RequestID, startTime, &model.SnmpError{
 			Code:    model.ErrInvalidRequest,
@@ -272,6 +330,46 @@ func extractOIDs(params *model.RequestParams) []string {
 		return nil
 	}
 	return params.OIDs
+}
+
+func resolveIPRange(req model.RequestEnvelope) string {
+	if req.Params != nil && strings.TrimSpace(req.Params.IPRange) != "" {
+		return req.Params.IPRange
+	}
+	if req.Target != nil {
+		return req.Target.Host
+	}
+	return ""
+}
+
+func (c *SnmpController) resolveOidsIfNamed(oids []string) []string {
+	if len(oids) == 0 || c.mibService == nil {
+		return oids
+	}
+	resolved := make([]string, len(oids))
+	for i, raw := range oids {
+		trimmed := strings.TrimSpace(raw)
+		if trimmed == "" || isNumericOID(trimmed) {
+			resolved[i] = raw
+			continue
+		}
+		if res, ok := c.mibService.LookupByName(trimmed); ok {
+			resolved[i] = res.MatchedOID
+			continue
+		}
+		if dot := strings.IndexByte(trimmed, '.'); dot > 0 {
+			prefix := trimmed[:dot]
+			suffix := trimmed[dot+1:]
+			if isNumericOID(suffix) {
+				if res, ok := c.mibService.LookupByName(prefix); ok {
+					resolved[i] = res.MatchedOID + "." + suffix
+					continue
+				}
+			}
+		}
+		resolved[i] = raw
+	}
+	return resolved
 }
 
 func successResponse(reqID string, startTime time.Time, data any) model.ResponseEnvelope {
