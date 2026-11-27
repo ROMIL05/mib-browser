@@ -46,6 +46,7 @@ public class MockSnmpUdpAgent implements Closeable {
     private final NavigableMap<String, BerValue> mib = new TreeMap<>(OID_COMPARATOR);
     private final Thread worker;
     private volatile boolean running = true;
+    private volatile String requiredCommunity;
 
     public MockSnmpUdpAgent() throws Exception {
         this.socket = new DatagramSocket(0, InetAddress.getByName("127.0.0.1"));
@@ -57,6 +58,18 @@ public class MockSnmpUdpAgent implements Closeable {
         this.worker = new Thread(this::serveLoop, "mock-snmp-udp-agent");
         this.worker.setDaemon(true);
         this.worker.start();
+    }
+
+    public synchronized void putString(String oid, String value) {
+        mib.put(oid, new BerValue((byte) 0x04, value.getBytes(StandardCharsets.UTF_8)));
+    }
+
+    public synchronized void putInt(String oid, int value) {
+        mib.put(oid, new BerValue((byte) 0x02, new byte[]{(byte) value}));
+    }
+
+    public void setRequiredCommunity(String requiredCommunity) {
+        this.requiredCommunity = requiredCommunity;
     }
 
     public int getPort() {
@@ -93,6 +106,12 @@ public class MockSnmpUdpAgent implements Closeable {
 
         byte[] versionTlv = r.readRawTlv();
         byte[] communityTlv = r.readRawTlv();
+        if (requiredCommunity != null && communityTlv.length >= 2) {
+            String reqComm = new String(communityTlv, 2, communityTlv.length - 2, StandardCharsets.UTF_8);
+            if (!requiredCommunity.equals(reqComm)) {
+                return null; // Simulate real SNMP silent drop on community mismatch
+            }
+        }
 
         byte pduTag = r.readTag();
         int pduLen = r.readLength();
