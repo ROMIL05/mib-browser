@@ -2,6 +2,7 @@ package com.snmp.browser.verticle.http;
 
 import com.snmp.browser.handler.ConnectionHandler;
 import com.snmp.browser.handler.HealthHandler;
+import com.snmp.browser.handler.MibHandler;
 import com.snmp.browser.handler.SnmpOperationHandler;
 import com.snmp.browser.service.impl.SnmpOperationServiceImpl;
 import io.vertx.core.AbstractVerticle;
@@ -41,6 +42,7 @@ public class HttpServerVerticle extends AbstractVerticle {
         HealthHandler healthHandler = new HealthHandler();
         ConnectionHandler connectionHandler = new ConnectionHandler(vertx);
         SnmpOperationHandler snmpHandler = new SnmpOperationHandler(new SnmpOperationServiceImpl(vertx));
+        MibHandler mibHandler = new MibHandler(vertx);
 
         // 4. Route Mapping
         router.get("/api/v1/health").handler(healthHandler);
@@ -59,6 +61,13 @@ public class HttpServerVerticle extends AbstractVerticle {
         router.post("/api/v1/snmp/walk").handler(snmpHandler::handleWalk);
         router.post("/api/v1/snmp/set").handler(snmpHandler::handleSet);
         router.post("/api/v1/snmp/ping").handler(snmpHandler::handlePing);
+
+        router.post("/api/v1/mib/upload").handler(mibHandler::handleUpload);
+        router.get("/api/v1/mib/modules").handler(mibHandler::handleListModules);
+        router.delete("/api/v1/mib/modules/:id").handler(mibHandler::handleDeleteModule);
+        router.get("/api/v1/mib/tree").handler(mibHandler::handleTree);
+        router.get("/api/v1/mib/lookup").handler(mibHandler::handleLookup);
+        router.get("/api/v1/mib/search").handler(mibHandler::handleSearch);
 
         // 5. Start Server
         vertx.createHttpServer()

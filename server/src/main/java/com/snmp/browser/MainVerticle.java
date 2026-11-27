@@ -3,6 +3,7 @@ package com.snmp.browser;
 import com.snmp.browser.verticle.config.ConfigVerticle;
 import com.snmp.browser.verticle.executor.GoProcessExecutorVerticle;
 import com.snmp.browser.verticle.http.HttpServerVerticle;
+import com.snmp.browser.verticle.mib.MibVerticle;
 import io.vertx.core.AbstractVerticle;
 import io.vertx.core.DeploymentOptions;
 import io.vertx.core.Promise;
@@ -40,6 +41,10 @@ public class MainVerticle extends AbstractVerticle
                 })
                 .compose(id -> {
                     log.info("ConfigVerticle deployed [{}]", id);
+                    return vertx.deployVerticle(MibVerticle.class.getName(), standardOptions);
+                })
+                .compose(id -> {
+                    log.info("MibVerticle deployed [{}]", id);
                     return vertx.deployVerticle(HttpServerVerticle.class.getName(), standardOptions);
                 })
                 .onSuccess(id -> {

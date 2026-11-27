@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.List;
 
 /**
- * holding operation-specific parameters.
+ * Enterprise JavaBean holding operation-specific parameters.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class RequestParams {
@@ -17,6 +17,9 @@ public class RequestParams {
     private String ipRange;
     private List<String> communities;
     private String mibFilePath;
+    private String parentOid;
+    private String query;
+    private Integer limit;
 
     public RequestParams() {}
 
@@ -56,4 +59,13 @@ public class RequestParams {
 
     public String getMibFilePath() { return mibFilePath; }
     public void setMibFilePath(String mibFilePath) { this.mibFilePath = mibFilePath; }
+
+    public String getParentOid() { return parentOid; }
+    public void setParentOid(String parentOid) { this.parentOid = parentOid; }
+
+    public String getQuery() { return query; }
+    public void setQuery(String query) { this.query = query; }
+
+    public Integer getLimit() { return limit; }
+    public void setLimit(Integer limit) { this.limit = limit; }
 }

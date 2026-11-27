@@ -31,6 +31,9 @@ public final class EventBusAddresses {
     public static final String MIB_RESOLVE_OID = "snmp.mib.resolve.oid";
     public static final String MIB_RESOLVE_NAME = "snmp.mib.resolve.name";
     public static final String MIB_UPLOAD = "snmp.mib.upload";
+    public static final String MIB_LIST = "snmp.mib.list";
+    public static final String MIB_DELETE = "snmp.mib.delete";
+    public static final String MIB_TREE = "snmp.mib.tree";
 
     // Subnet Discovery Scanner
     public static final String SCANNER_START = "snmp.scanner.start";

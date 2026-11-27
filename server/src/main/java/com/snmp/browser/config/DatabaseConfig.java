@@ -30,6 +30,38 @@ public class DatabaseConfig {
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
             updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
+
+        CREATE TABLE IF NOT EXISTS mib_modules (
+            id VARCHAR(64) PRIMARY KEY,
+            name VARCHAR(255) NOT NULL UNIQUE,
+            file_name VARCHAR(255) NOT NULL,
+            oid VARCHAR(255),
+            description TEXT,
+            organization VARCHAR(255),
+            node_count INT NOT NULL DEFAULT 0,
+            raw_content TEXT,
+            uploaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+
+        CREATE TABLE IF NOT EXISTS mib_nodes (
+            oid VARCHAR(255) PRIMARY KEY,
+            parent_oid VARCHAR(255),
+            arc BIGINT NOT NULL DEFAULT 0,
+            name VARCHAR(255) NOT NULL,
+            module_name VARCHAR(255) NOT NULL,
+            kind VARCHAR(64),
+            access VARCHAR(64),
+            status VARCHAR(64),
+            syntax VARCHAR(128),
+            units VARCHAR(128),
+            hint VARCHAR(128),
+            description TEXT,
+            enums JSONB
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_mib_nodes_parent ON mib_nodes(parent_oid);
+        CREATE INDEX IF NOT EXISTS idx_mib_nodes_module ON mib_nodes(module_name);
+        CREATE INDEX IF NOT EXISTS idx_mib_nodes_name ON mib_nodes(LOWER(name));
         """;
 
     public static Pool createPgPool(Vertx vertx, JsonObject pgConfig) {
