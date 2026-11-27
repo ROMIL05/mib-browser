@@ -35,9 +35,14 @@ public final class EventBusAddresses {
     public static final String MIB_DELETE = "snmp.mib.delete";
     public static final String MIB_TREE = "snmp.mib.tree";
 
+    // Core SNMP Operations
+    public static final String SNMP_TABLE = "snmp.operation.table";
+
     // Subnet Discovery Scanner
     public static final String SCANNER_START = "snmp.scanner.start";
     public static final String SCANNER_STATUS = "snmp.scanner.status";
+    public static final String SCANNER_CREDENTIALS = "snmp.scanner.credentials";
+    public static final String SCANNER_JOBS_LIST = "snmp.scanner.jobs.list";
 
     // SNMP Traps & Informs
     public static final String TRAP_INCOMING_STREAM = "snmp.trap.incoming.stream";

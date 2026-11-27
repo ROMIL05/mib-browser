@@ -1,6 +1,7 @@
 package com.snmp.browser.handler;
 
 import com.snmp.browser.model.SnmpQueryRequest;
+import com.snmp.browser.model.SnmpTableRequest;
 import com.snmp.browser.service.SnmpOperationService;
 import io.vertx.core.json.JsonObject;
 import io.vertx.ext.web.RoutingContext;
@@ -42,6 +43,28 @@ public class SnmpOperationHandler {
         executeAction(ctx, "SNMP_PING");
     }
 
+    public void handleTable(RoutingContext ctx) {
+        JsonObject body = ctx.body().asJsonObject();
+        if (body == null) {
+            sendError(ctx, 400, "Request body must be a valid JSON object");
+            return;
+        }
+
+        SnmpTableRequest request;
+        try {
+            request = body.mapTo(SnmpTableRequest.class);
+        } catch (Exception e) {
+            sendError(ctx, 400, "Malformed SNMP table query payload: " + e.getMessage());
+            return;
+        }
+
+        snmpService.executeTable(request)
+            .onSuccess(result -> ctx.response()
+                .putHeader("Content-Type", "application/json")
+                .end(result.encode()))
+            .onFailure(err -> mapAndSendFailure(ctx, err));
+    }
+
     private void executeAction(RoutingContext ctx, String action) {
         JsonObject body = ctx.body().asJsonObject();
         if (body == null) {
@@ -61,15 +84,17 @@ public class SnmpOperationHandler {
             .onSuccess(result -> ctx.response()
                 .putHeader("Content-Type", "application/json")
                 .end(result.encode()))
-            .onFailure(err -> {
-                if (err instanceof IllegalArgumentException) {
-                    sendError(ctx, 400, err.getMessage());
-                } else if (err instanceof NoSuchElementException) {
-                    sendError(ctx, 404, err.getMessage());
-                } else {
-                    sendError(ctx, 500, err.getMessage());
-                }
-            });
+            .onFailure(err -> mapAndSendFailure(ctx, err));
+    }
+
+    private void mapAndSendFailure(RoutingContext ctx, Throwable err) {
+        if (err instanceof IllegalArgumentException) {
+            sendError(ctx, 400, err.getMessage());
+        } else if (err instanceof NoSuchElementException) {
+            sendError(ctx, 404, err.getMessage());
+        } else {
+            sendError(ctx, 500, err.getMessage());
+        }
     }
 
     private void sendError(RoutingContext ctx, int statusCode, String message) {

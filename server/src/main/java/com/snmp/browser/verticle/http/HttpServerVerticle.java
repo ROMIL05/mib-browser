@@ -3,6 +3,7 @@ package com.snmp.browser.verticle.http;
 import com.snmp.browser.handler.ConnectionHandler;
 import com.snmp.browser.handler.HealthHandler;
 import com.snmp.browser.handler.MibHandler;
+import com.snmp.browser.handler.ScannerHandler;
 import com.snmp.browser.handler.SnmpOperationHandler;
 import com.snmp.browser.service.impl.SnmpOperationServiceImpl;
 import io.vertx.core.AbstractVerticle;
@@ -43,6 +44,7 @@ public class HttpServerVerticle extends AbstractVerticle {
         ConnectionHandler connectionHandler = new ConnectionHandler(vertx);
         SnmpOperationHandler snmpHandler = new SnmpOperationHandler(new SnmpOperationServiceImpl(vertx));
         MibHandler mibHandler = new MibHandler(vertx);
+        ScannerHandler scannerHandler = new ScannerHandler(vertx);
 
         // 4. Route Mapping
         router.get("/api/v1/health").handler(healthHandler);
@@ -61,6 +63,7 @@ public class HttpServerVerticle extends AbstractVerticle {
         router.post("/api/v1/snmp/walk").handler(snmpHandler::handleWalk);
         router.post("/api/v1/snmp/set").handler(snmpHandler::handleSet);
         router.post("/api/v1/snmp/ping").handler(snmpHandler::handlePing);
+        router.post("/api/v1/snmp/table").handler(snmpHandler::handleTable);
 
         router.post("/api/v1/mib/upload").handler(mibHandler::handleUpload);
         router.get("/api/v1/mib/modules").handler(mibHandler::handleListModules);
@@ -68,6 +71,12 @@ public class HttpServerVerticle extends AbstractVerticle {
         router.get("/api/v1/mib/tree").handler(mibHandler::handleTree);
         router.get("/api/v1/mib/lookup").handler(mibHandler::handleLookup);
         router.get("/api/v1/mib/search").handler(mibHandler::handleSearch);
+
+        router.post("/api/v1/scanner/scan").handler(scannerHandler::handleScan);
+        router.post("/api/v1/scanner/ping").handler(scannerHandler::handlePingRange);
+        router.post("/api/v1/scanner/credentials").handler(scannerHandler::handleCheckCredentials);
+        router.get("/api/v1/scanner/jobs").handler(scannerHandler::handleListJobs);
+        router.get("/api/v1/scanner/jobs/:id").handler(scannerHandler::handleJobStatus);
 
         // 5. Start Server
         vertx.createHttpServer()

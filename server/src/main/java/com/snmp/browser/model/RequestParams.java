@@ -20,6 +20,8 @@ public class RequestParams {
     private String parentOid;
     private String query;
     private Integer limit;
+    private Integer concurrency;
+    private Boolean reachableOnly;
 
     public RequestParams() {}
 
@@ -68,4 +70,10 @@ public class RequestParams {
 
     public Integer getLimit() { return limit; }
     public void setLimit(Integer limit) { this.limit = limit; }
+
+    public Integer getConcurrency() { return concurrency; }
+    public void setConcurrency(Integer concurrency) { this.concurrency = concurrency; }
+
+    public Boolean getReachableOnly() { return reachableOnly; }
+    public void setReachableOnly(Boolean reachableOnly) { this.reachableOnly = reachableOnly; }
 }
