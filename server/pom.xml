@@ -65,7 +65,17 @@
             <version>2.1</version>
         </dependency>
 
-        <!-- Jackson for JSON Serialization -->
+        <!-- Jackson for JSON Serialization (aligned with explicit version to avoid Vert.x BOM split) -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-core</artifactId>
+            <version>${jackson.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-annotations</artifactId>
+            <version>${jackson.version}</version>
+        </dependency>
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>

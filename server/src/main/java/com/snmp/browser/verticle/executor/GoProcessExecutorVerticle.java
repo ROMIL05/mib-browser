@@ -127,31 +127,40 @@ public class GoProcessExecutorVerticle extends AbstractVerticle {
             writer.flush();
         }
 
-        // 2. Read merged stdout from Go
+        // 2. Drain merged stdout asynchronously so process.waitFor enforces real watchdog deadline
         StringBuilder stdoutOutput = new StringBuilder();
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                stdoutOutput.append(line).append("\n");
+        Thread stdoutReader = new Thread(() -> {
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    stdoutOutput.append(line).append("\n");
+                }
+            } catch (Exception ignored) {
+                // Stream closes naturally when process exits or is forcibly destroyed
             }
-        }
+        }, "go-stdout-drain");
+        stdoutReader.setDaemon(true);
+        stdoutReader.start();
 
-        // 3. Watchdog timer enforcement
-        int timeoutMs = request.getTimeoutMs() > 0 ? request.getTimeoutMs() + 1000 : 5000;
-        boolean finished = process.waitFor(timeoutMs, TimeUnit.MILLISECONDS);
+        // 3. Action-aware watchdog enforcement
+        long watchdogMs = computeWatchdogMs(request);
+        boolean finished = process.waitFor(watchdogMs, TimeUnit.MILLISECONDS);
 
         if (!finished) {
-            log.warn("Go process exceeded timeout ({}ms). Forcibly killing PID...", timeoutMs);
+            log.warn("Go process exceeded watchdog ({}ms) for action={}. Forcibly killing PID...",
+                watchdogMs, request.getAction());
             process.destroyForcibly();
+            stdoutReader.join(1000);
             long duration = System.currentTimeMillis() - startTime;
             return new ResponseEnvelope(
                 request.getRequestId(),
                 "ERROR",
                 duration,
                 null,
-                new SnmpError("SNMP_TIMEOUT", "Operation timed out after " + timeoutMs + "ms in executor watchdog", null)
+                new SnmpError("SNMP_TIMEOUT", "Operation timed out after " + watchdogMs + "ms in executor watchdog", null)
             );
         }
+        stdoutReader.join(2000);
 
         int exitCode = process.exitValue();
         long executionDuration = System.currentTimeMillis() - startTime;
@@ -180,5 +189,17 @@ public class GoProcessExecutorVerticle extends AbstractVerticle {
                 new SnmpError("OUTPUT_PARSE_ERROR", "Failed to parse Go output: " + parseEx.getMessage(), rawOutput)
             );
         }
+    }
+
+    private long computeWatchdogMs(RequestEnvelope request) {
+        String action = request.getAction();
+        if ("SCAN_SUBNET".equals(action) || "PING_RANGE".equals(action)
+            || "CHECK_CREDENTIALS".equals(action) || "SNMP_TABLE".equals(action)
+            || "SNMP_WALK".equals(action) || "PARSE_MIB".equals(action)) {
+            return 120_000L;
+        }
+        int baseTimeout = request.getTimeoutMs() > 0 ? request.getTimeoutMs() : 3000;
+        int retries = Math.max(request.getRetries(), 0);
+        return ((long) baseTimeout * (retries + 1)) + 2000L;
     }
 }
