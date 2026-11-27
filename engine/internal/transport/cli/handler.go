@@ -8,6 +8,7 @@ import (
 
 	"snmp-engine/internal/controller"
 	"snmp-engine/internal/domain/model"
+	"snmp-engine/internal/service/mib"
 	"snmp-engine/internal/service/snmp"
 )
 
@@ -24,11 +25,15 @@ type Handler struct {
 
 // NewHandler constructs an initialized CLI I/O handler.
 func NewHandler(in io.Reader, out io.Writer, err io.Writer) *Handler {
+	mibSvc, mibErr := mib.NewMibService()
+	if mibErr != nil {
+		fmt.Fprintf(err, "Warning: failed to load embedded MIBs: %v\n", mibErr)
+	}
 	return &Handler{
 		in:         in,
 		out:        out,
 		err:        err,
-		controller: controller.NewSnmpController(snmp.NewSnmpService()),
+		controller: controller.NewSnmpController(snmp.NewSnmpService(), mibSvc),
 	}
 }
 

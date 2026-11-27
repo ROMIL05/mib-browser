@@ -15,6 +15,10 @@ const (
 	ActionScanSubnet       ActionType = "SCAN_SUBNET"
 	ActionCheckCredentials ActionType = "CHECK_CREDENTIALS"
 	ActionParseMib         ActionType = "PARSE_MIB"
+	ActionMibTree          ActionType = "MIB_TREE"
+	ActionMibLookup        ActionType = "MIB_LOOKUP"
+	ActionMibSearch        ActionType = "MIB_SEARCH"
+	ActionMibListModules   ActionType = "MIB_LIST_MODULES"
 )
 
 // ResponseStatus indicates the outcome of an engine request
@@ -61,6 +65,10 @@ type RequestParams struct {
 	IPRange        string         `json:"ipRange,omitempty"`
 	Communities    []string       `json:"communities,omitempty"`
 	MibFilePath    string         `json:"mibFilePath,omitempty"`
+	MibContent     string         `json:"mibContent,omitempty"`
+	ParentOID      string         `json:"parentOid,omitempty"`
+	Query          string         `json:"query,omitempty"`
+	Limit          int            `json:"limit,omitempty"`
 }
 
 // ResponseEnvelope is the single JSON envelope emitted via STDOUT for CLI operations
