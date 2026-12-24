@@ -3,9 +3,11 @@ package com.snmp.browser.verticle.http;
 import com.snmp.browser.handler.ConnectionHandler;
 import com.snmp.browser.handler.HealthHandler;
 import com.snmp.browser.handler.MibHandler;
+import com.snmp.browser.handler.PollingHandler;
 import com.snmp.browser.handler.ScannerHandler;
 import com.snmp.browser.handler.SnmpOperationHandler;
 import com.snmp.browser.service.impl.SnmpOperationServiceImpl;
+import com.snmp.browser.verticle.ws.PollingWebSocketHandler;
 import io.vertx.core.AbstractVerticle;
 import io.vertx.core.Promise;
 import io.vertx.core.http.HttpMethod;
@@ -17,10 +19,6 @@ import org.slf4j.LoggerFactory;
 
 import java.util.Set;
 
-/**
- * HTTP REST Gateway Verticle.
- * Declaratively defines routes and delegates execution to dedicated Handlers.
- */
 public class HttpServerVerticle extends AbstractVerticle {
 
     private static final Logger log = LoggerFactory.getLogger(HttpServerVerticle.class);
@@ -36,15 +34,56 @@ public class HttpServerVerticle extends AbstractVerticle {
             .allowedMethods(Set.of(HttpMethod.GET, HttpMethod.POST, HttpMethod.PUT, HttpMethod.DELETE, HttpMethod.OPTIONS))
             .allowedHeaders(Set.of("Content-Type", "Authorization", "X-Requested-With")));
 
-        // 2. Global Body Handler
-        router.route().handler(BodyHandler.create());
+        // 2. HTTP Access Logging (method, URI, status code, durationMs)
+        router.route().handler(ctx -> {
+            long startMs = System.currentTimeMillis();
+            String method = ctx.request().method().name();
+            String uri = ctx.request().uri();
+            String clientIp = ctx.request().remoteAddress() != null
+                ? ctx.request().remoteAddress().host() : "unknown";
 
-        // 3. Initialize Controller Handlers
+            ctx.addBodyEndHandler(v -> {
+                int status = ctx.response().getStatusCode();
+                long elapsed = System.currentTimeMillis() - startMs;
+                if (status >= 500) {
+                    log.error("HTTP {} {} -> {} ({} ms) [{}]", method, uri, status, elapsed, clientIp);
+                } else if (status >= 400) {
+                    log.warn("HTTP {} {} -> {} ({} ms) [{}]", method, uri, status, elapsed, clientIp);
+                } else {
+                    log.info("HTTP {} {} -> {} ({} ms) [{}]", method, uri, status, elapsed, clientIp);
+                }
+            });
+            ctx.next();
+        });
+
+        // 3. Global Body Handler & Failure Handler
+        router.route().handler(BodyHandler.create());
+        router.route().failureHandler(ctx -> {
+            Throwable failure = ctx.failure();
+            int code = ctx.statusCode() > 0 ? ctx.statusCode() : 500;
+            String msg = failure != null ? failure.getMessage() : "Unhandled HTTP request error";
+            log.error("Unhandled HTTP failure {} {} -> {} : {}",
+                ctx.request().method(), ctx.request().uri(), code, msg, failure);
+            if (!ctx.response().ended()) {
+                ctx.response()
+                    .setStatusCode(code)
+                    .putHeader("Content-Type", "application/json")
+                    .end(new io.vertx.core.json.JsonObject()
+                        .put("status", "ERROR")
+                        .put("statusCode", code)
+                        .put("message", msg)
+                        .encode());
+            }
+        });
+
+        // 4. Initialize Controller Handlers
         HealthHandler healthHandler = new HealthHandler();
         ConnectionHandler connectionHandler = new ConnectionHandler(vertx);
         SnmpOperationHandler snmpHandler = new SnmpOperationHandler(new SnmpOperationServiceImpl(vertx));
         MibHandler mibHandler = new MibHandler(vertx);
         ScannerHandler scannerHandler = new ScannerHandler(vertx);
+        PollingHandler pollingHandler = new PollingHandler(vertx);
+        PollingWebSocketHandler pollingWsHandler = new PollingWebSocketHandler(vertx);
 
         // 4. Route Mapping
         router.get("/api/v1/health").handler(healthHandler);
@@ -78,12 +117,18 @@ public class HttpServerVerticle extends AbstractVerticle {
         router.get("/api/v1/scanner/jobs").handler(scannerHandler::handleListJobs);
         router.get("/api/v1/scanner/jobs/:id").handler(scannerHandler::handleJobStatus);
 
-        // 5. Start Server
+        router.post("/api/v1/polling/sessions").handler(pollingHandler::handleCreateSession);
+        router.get("/api/v1/polling/sessions").handler(pollingHandler::handleListSessions);
+        router.get("/api/v1/polling/sessions/:id/samples").handler(pollingHandler::handleGetSamples);
+        router.delete("/api/v1/polling/sessions/:id").handler(pollingHandler::handleDeleteSession);
+
+        // 5. Start HTTP & WebSocket Server
         vertx.createHttpServer()
+            .webSocketHandler(pollingWsHandler::handle)
             .requestHandler(router)
             .listen(port)
             .onSuccess(server -> {
-                log.info("HTTP REST Gateway listening on port {}", server.actualPort());
+                log.info("HTTP & WebSocket Gateway listening on port {} (/ws/polling ready)", server.actualPort());
                 startPromise.complete();
             })
             .onFailure(err -> {

@@ -1,9 +1,5 @@
 package com.snmp.browser.bus;
 
-/**
- * Central registry of Vert.x Distributed Event Bus addresses.
- * All domain verticles communicate strictly via these decoupled topics.
- */
 public final class EventBusAddresses {
 
     private EventBusAddresses() {
@@ -12,12 +8,12 @@ public final class EventBusAddresses {
 
     // Go Engine Process Execution (Worker Verticle)
     public static final String PROCESS_EXECUTE = "snmp.engine.process.execute";
-    public static final String PROCESS_STREAM_START = "snmp.engine.process.stream.start";
-    public static final String PROCESS_STREAM_STOP = "snmp.engine.process.stream.stop";
 
     // Polling & Live Graphing
     public static final String POLLING_SUBSCRIBE = "snmp.polling.subscribe";
     public static final String POLLING_UNSUBSCRIBE = "snmp.polling.unsubscribe";
+    public static final String POLLING_LIST = "snmp.polling.list";
+    public static final String POLLING_SAMPLES = "snmp.polling.samples";
 
     // Device Configurations & Profiles
     public static final String CONFIG_TARGET_SAVE = "snmp.config.target.save";
