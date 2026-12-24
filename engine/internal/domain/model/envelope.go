@@ -12,7 +12,6 @@ const (
 	ActionSnmpTable        ActionType = "SNMP_TABLE"
 	ActionSnmpPing         ActionType = "SNMP_PING"
 	ActionPingRange        ActionType = "PING_RANGE"
-	ActionStreamPoll       ActionType = "STREAM_POLL"
 	ActionScanSubnet       ActionType = "SCAN_SUBNET"
 	ActionCheckCredentials ActionType = "CHECK_CREDENTIALS"
 	ActionParseMib         ActionType = "PARSE_MIB"
@@ -62,7 +61,6 @@ type RequestParams struct {
 	NonRepeaters   int            `json:"nonRepeaters,omitempty"`
 	MaxRepetitions int            `json:"maxRepetitions,omitempty"`
 	SetVariables   []SetVariable  `json:"setVariables,omitempty"`
-	PollIntervalMs int            `json:"pollIntervalMs,omitempty"`
 	IPRange        string         `json:"ipRange,omitempty"`
 	Communities    []string       `json:"communities,omitempty"`
 	MibFilePath    string         `json:"mibFilePath,omitempty"`
@@ -88,17 +86,6 @@ type SnmpError struct {
 	Code    ErrorCode `json:"code"`
 	Message string    `json:"message"`
 	Details string    `json:"details,omitempty"`
-}
-
-// StreamMetric is emitted line-by-line during STREAM_POLL operations
-type StreamMetric struct {
-	StreamType     string `json:"streamType"` // Always "METRIC"
-	Timestamp      int64  `json:"timestamp"`  // Epoch ms
-	OID            string `json:"oid"`
-	Name           string `json:"name,omitempty"`
-	Type           string `json:"type"`
-	Value          any    `json:"value"`
-	FormattedValue string `json:"formattedValue,omitempty"`
 }
 
 // TrapEvent is emitted line-by-line during LISTEN_TRAPS operations

@@ -22,7 +22,6 @@ const (
 	defaultPingTimeoutMs   = 500
 )
 
-// ExpandIPTargets parses a single IP, CIDR, dash range (a.b.c.x-y or a.b.c.x-d.e.f.y), or comma list.
 func ExpandIPTargets(ipRange string) ([]string, *model.SnmpError) {
 	trimmed := strings.TrimSpace(ipRange)
 	if trimmed == "" {
@@ -95,7 +94,6 @@ func ExpandIPTargets(ipRange string) ([]string, *model.SnmpError) {
 	return hosts, nil
 }
 
-// PingRange runs a fast, lightweight concurrent reachability sweep (sysUpTime + sysDescr + sysName).
 func (s *SnmpService) PingRange(
 	baseTarget *model.SnmpTarget,
 	ipRange string,
@@ -172,7 +170,6 @@ func (s *SnmpService) PingRange(
 	}, nil
 }
 
-// ScanSubnet concurrently scans a host list / CIDR / IP range for explicitly selected MIB OIDs.
 func (s *SnmpService) ScanSubnet(
 	baseTarget *model.SnmpTarget,
 	ipRange string,
@@ -249,7 +246,6 @@ func (s *SnmpService) ScanSubnet(
 	}, nil
 }
 
-// CheckCredentials concurrently tests candidate v1/v2c communities against each host in ipRange.
 func (s *SnmpService) CheckCredentials(
 	baseTarget *model.SnmpTarget,
 	ipRange string,

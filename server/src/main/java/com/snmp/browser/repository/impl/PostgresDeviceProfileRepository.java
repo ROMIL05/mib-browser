@@ -19,9 +19,6 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * PostgreSQL implementation of DeviceProfileRepository using reactive non-blocking SQL.
- */
 public class PostgresDeviceProfileRepository implements DeviceProfileRepository {
 
     private static final Logger log = LoggerFactory.getLogger(PostgresDeviceProfileRepository.class);

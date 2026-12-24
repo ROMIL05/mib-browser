@@ -7,10 +7,6 @@ import io.vertx.core.eventbus.ReplyException;
 import io.vertx.core.json.JsonObject;
 import io.vertx.ext.web.RoutingContext;
 
-/**
- * HTTP Controller / Handler for MIB Scanner, SNMP Range Ping,
- * and Community/Credential Checker endpoints (/api/v1/scanner/*).
- */
 public class ScannerHandler {
 
     private static final long BUS_TIMEOUT_MS = 125_000L;

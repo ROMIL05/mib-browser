@@ -4,11 +4,6 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 
 import java.util.List;
 
-/**
- * Request DTO for REST SNMP query endpoints (/api/v1/snmp/*).
- * Supports executing operations either against a saved DeviceProfile (via profileId)
- * or an ad-hoc SnmpTarget.
- */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class SnmpQueryRequest {
 

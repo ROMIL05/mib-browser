@@ -4,9 +4,6 @@ import io.vertx.core.Handler;
 import io.vertx.core.json.JsonObject;
 import io.vertx.ext.web.RoutingContext;
 
-/**
- * HTTP Handler for system health probes.
- */
 public class HealthHandler implements Handler<RoutingContext> {
 
     @Override

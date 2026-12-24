@@ -2,9 +2,6 @@ package com.snmp.browser.model;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
-/**
- * representing SNMPv3 User-based Security Model (USM) configuration.
- */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class V3Config {
 

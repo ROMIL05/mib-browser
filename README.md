@@ -10,8 +10,8 @@
 Client → Vue.js → Vert.x Backend → Go SNMP Engine → Network Devices
 ```
 
-* **Vert.x Backend (`server/`):** Handles REST/WebSocket API requests, connection configuration management, AES-GCM credential protection, PostgreSQL persistence, polling orchestration, and Go engine process supervision.
-* **Go SNMP Engine (`engine/`):** Executes native SNMP operations (`gosnmp`) and MIB processing (`gomib`). Dedicated processing workflows handle live graphing streams, bulk range scanning, and persistent trap listening.
+* **Vert.x Backend (`server/`):** Handles REST/WebSocket API requests, connection configuration management, AES-GCM credential protection, PostgreSQL persistence, periodic graphing orchestration (`vertx.setPeriodic` with a minimum interval guardrail, default `10s`, min `5s`, and counter delta/rate calculation), and Go engine process supervision.
+* **Go SNMP Engine (`engine/`):** Executes stateless, short-lived native SNMP operations (`gosnmp`) and MIB processing (`gomib`) on demand—including each periodic graphing `SNMP_GET` tick and bulk range scanning—plus a persistent daemon workflow reserved for SNMP Trap listening.
 
 ### Technology Stack
 

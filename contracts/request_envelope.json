@@ -19,7 +19,6 @@
         "SNMP_SET",
         "SNMP_TABLE",
         "SNMP_PING",
-        "STREAM_POLL",
         "SCAN_SUBNET",
         "CHECK_CREDENTIALS",
         "PARSE_MIB"
@@ -81,7 +80,6 @@
             }
           }
         },
-        "pollIntervalMs": { "type": "integer", "default": 1000 },
         "ipRange": { "type": "string" },
         "communities": {
           "type": "array",

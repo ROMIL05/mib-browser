@@ -28,7 +28,6 @@ func NewSnmpController(snmpService *snmp.SnmpService, mibService *mib.MibService
 func (c *SnmpController) Handle(req model.RequestEnvelope) model.ResponseEnvelope {
 	startTime := time.Now()
 
-	// Route local MIB operations (do not require an SNMP network target)
 	switch req.Action {
 	case model.ActionMibListModules:
 		if c.mibService == nil {

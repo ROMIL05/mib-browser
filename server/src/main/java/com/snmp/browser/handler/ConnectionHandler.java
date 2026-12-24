@@ -5,10 +5,6 @@ import io.vertx.core.Vertx;
 import io.vertx.core.json.JsonObject;
 import io.vertx.ext.web.RoutingContext;
 
-/**
- * HTTP Controller / Handler for SNMP Device Connection endpoints.
- * Validates HTTP transport concerns and dispatches to the Vert.x Event Bus.
- */
 public class ConnectionHandler {
 
     private final Vertx vertx;

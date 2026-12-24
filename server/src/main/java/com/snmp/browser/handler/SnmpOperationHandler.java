@@ -8,9 +8,6 @@ import io.vertx.ext.web.RoutingContext;
 
 import java.util.NoSuchElementException;
 
-/**
- * HTTP Controller / Handler for Core SNMP Operation endpoints (/api/v1/snmp/*).
- */
 public class SnmpOperationHandler {
 
     private final SnmpOperationService snmpService;

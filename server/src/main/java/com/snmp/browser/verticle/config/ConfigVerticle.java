@@ -17,10 +17,6 @@ import io.vertx.sqlclient.Pool;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * Vert.x Verticle acting as the Event Bus Adapter for Configuration Services.
- * Connects exclusively to PostgreSQL. Zero file storage fallback.
- */
 public class ConfigVerticle extends AbstractVerticle {
 
     private static final Logger log = LoggerFactory.getLogger(ConfigVerticle.class);

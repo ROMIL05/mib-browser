@@ -13,10 +13,6 @@ import org.slf4j.LoggerFactory;
 
 import java.util.NoSuchElementException;
 
-/**
- * Vert.x Event Bus Adapter Verticle for MIB Scanner, SNMP Range Ping,
- * and Community/Credential Checker.
- */
 public class ScannerVerticle extends AbstractVerticle {
 
     private static final Logger log = LoggerFactory.getLogger(ScannerVerticle.class);
@@ -33,7 +29,7 @@ public class ScannerVerticle extends AbstractVerticle {
         vertx.eventBus().<JsonObject>consumer(EventBusAddresses.SCANNER_STATUS, this::handleJobStatus);
         vertx.eventBus().<JsonObject>consumer(EventBusAddresses.SCANNER_JOBS_LIST, this::handleListJobs);
 
-        log.info("✓ ScannerVerticle successfully started");
+        log.info("ScannerVerticle successfully started");
         startPromise.complete();
     }
 

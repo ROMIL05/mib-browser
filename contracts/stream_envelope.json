@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "SnmpStreamEnvelopes",
-  "description": "Newline-delimited stream schemas for live metrics (STREAM_POLL) and traps (LISTEN_TRAPS)",
+  "description": "Event/stream schemas for live graphing metrics (emitted by Vert.x setPeriodic + short-lived SNMP_GET over WebSockets) and traps (Go LISTEN_TRAPS daemon)",
   "oneOf": [
     {
       "title": "StreamMetric",
@@ -9,12 +9,15 @@
       "required": ["streamType", "timestamp", "oid", "type", "value"],
       "properties": {
         "streamType": { "type": "string", "const": "METRIC" },
+        "streamId": { "type": "string", "description": "Polling session identifier" },
         "timestamp": { "type": "integer", "description": "Epoch milliseconds" },
         "oid": { "type": "string" },
         "name": { "type": "string", "description": "Resolved symbolic name e.g. ifInOctets.1" },
         "type": { "type": "string", "description": "SNMP ASN.1 data type" },
         "value": { "description": "Raw numeric, string, or boolean value" },
-        "formattedValue": { "type": "string", "description": "Human-formatted value representation" }
+        "formattedValue": { "type": "string", "description": "Human-formatted value representation" },
+        "numericValue": { "type": "number", "description": "Numeric representation for charting" },
+        "ratePerSec": { "type": "number", "description": "Computed Counter32/Counter64 delta rate per second" }
       }
     },
     {
