@@ -68,6 +68,10 @@ public class MockSnmpUdpAgent implements Closeable {
         mib.put(oid, new BerValue((byte) 0x02, new byte[]{(byte) value}));
     }
 
+    public synchronized void putCounter32(String oid, long value) {
+        mib.put(oid, new BerValue((byte) 0x41, encodeUint32(value)));
+    }
+
     public void setRequiredCommunity(String requiredCommunity) {
         this.requiredCommunity = requiredCommunity;
     }
