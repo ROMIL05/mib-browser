@@ -9,9 +9,6 @@ import io.vertx.sqlclient.PoolOptions;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * Database Configuration & Connection Pool Manager.
- */
 public class DatabaseConfig {
 
     private static final Logger log = LoggerFactory.getLogger(DatabaseConfig.class);
@@ -83,7 +80,7 @@ public class DatabaseConfig {
         log.info("Verifying PostgreSQL database schema...");
         return pool.query(DDL_SCHEMA).execute()
             .map(res -> {
-                log.info("PostgreSQL schema verified successfully ('device_profiles' table ready)");
+                log.info("PostgreSQL schema verified successfully (device_profiles, mib_modules, mib_nodes tables ready)");
                 return (Void) null;
             });
     }

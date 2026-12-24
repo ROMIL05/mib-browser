@@ -20,15 +20,6 @@ import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Worker Verticle responsible for spawning and supervising the short-lived Golang engine CLI process.
- * <p>
- * Key Architectural Constraints:
- * 1. Blocking calls run strictly inside executeBlocking to prevent starving the event loop.
- * 2. Stderr is merged into stdout (redirectErrorStream=true) to prevent OS pipe deadlocks.
- * 3. Watchdog timeout forcibly destroys the process (process.destroyForcibly) if unresponsive.
- * 4. Stdin is flushed and closed immediately to send EOF to Go.
- */
 public class GoProcessExecutorVerticle extends AbstractVerticle {
 
     private static final Logger log = LoggerFactory.getLogger(GoProcessExecutorVerticle.class);
@@ -57,7 +48,7 @@ public class GoProcessExecutorVerticle extends AbstractVerticle {
 
         log.info("GoProcessExecutorVerticle initialized with binary path: {}", this.binaryPath);
 
-        // Register Event Bus consumer for on-demand execution
+        // Register Event Bus consumer for on-demand short-lived execution (including periodic graphing ticks)
         vertx.eventBus().<JsonObject>consumer(EventBusAddresses.PROCESS_EXECUTE, this::handleExecute);
 
         startPromise.complete();
@@ -70,11 +61,22 @@ public class GoProcessExecutorVerticle extends AbstractVerticle {
             return;
         }
 
-        // Execute blocking OS ProcessBuilder call on dedicated worker thread pool
         vertx.<ResponseEnvelope>executeBlocking(promise -> {
             try {
                 RequestEnvelope request = mapper.readValue(body.encode(), RequestEnvelope.class);
+                log.debug("Dispatching Go engine action={} requestId={} timeoutMs={}",
+                    request.getAction(), request.getRequestId(), request.getTimeoutMs());
                 ResponseEnvelope response = executeGoProcess(request);
+                if ("SUCCESS".equalsIgnoreCase(response.getStatus())) {
+                    log.info("Go engine completed action={} requestId={} status={} executionTimeMs={}",
+                        request.getAction(), response.getRequestId(), response.getStatus(), response.getExecutionTimeMs());
+                } else {
+                    SnmpError err = response.getError();
+                    log.warn("Go engine returned error action={} requestId={} code={} message={}",
+                        request.getAction(), response.getRequestId(),
+                        err != null ? err.getCode() : "UNKNOWN",
+                        err != null ? err.getMessage() : "Unknown error");
+                }
                 promise.complete(response);
             } catch (Exception e) {
                 log.error("Failed to execute Go process: {}", e.getMessage(), e);
@@ -97,9 +99,6 @@ public class GoProcessExecutorVerticle extends AbstractVerticle {
         });
     }
 
-    /**
-     * Spawns Go binary, writes payload to stdin, waits for stdout, enforces watchdog timeout.
-     */
     public ResponseEnvelope executeGoProcess(RequestEnvelope request) throws Exception {
         long startTime = System.currentTimeMillis();
         String jsonPayload = mapper.writeValueAsString(request);
@@ -116,12 +115,11 @@ public class GoProcessExecutorVerticle extends AbstractVerticle {
         }
 
         ProcessBuilder pb = new ProcessBuilder(this.binaryPath, "--action=EXECUTE");
-        // Prevent OS pipe deadlock by merging stderr into stdout
         pb.redirectErrorStream(true);
 
         Process process = pb.start();
 
-        // 1. Write request JSON to Go's stdin, then FLUSH & CLOSE immediately to send EOF
+        // 1. Write request JSON to Go's stdin, then flush & close immediately to send EOF
         try (Writer writer = new OutputStreamWriter(process.getOutputStream(), StandardCharsets.UTF_8)) {
             writer.write(jsonPayload);
             writer.flush();

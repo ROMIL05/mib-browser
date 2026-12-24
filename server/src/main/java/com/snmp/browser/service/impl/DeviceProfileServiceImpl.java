@@ -17,9 +17,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Service Implementation managing validation, masking, and engine testing.
- */
 public class DeviceProfileServiceImpl implements DeviceProfileService {
 
     private static final Logger log = LoggerFactory.getLogger(DeviceProfileServiceImpl.class);
@@ -49,10 +46,14 @@ public class DeviceProfileServiceImpl implements DeviceProfileService {
                 .compose(existing -> {
                     DeviceProfile toSave = (existing != null) ? existing.withUpdates(profile) : profile;
                     return repository.save(toSave);
-                });
+                })
+                .onSuccess(saved -> log.info("Updated device profile id={} host={}:{} version={}",
+                    saved.getId(), saved.getHost(), saved.getPort(), saved.getVersion()));
         }
 
-        return repository.save(profile);
+        return repository.save(profile)
+            .onSuccess(saved -> log.info("Created device profile id={} host={}:{} version={}",
+                saved.getId(), saved.getHost(), saved.getPort(), saved.getVersion()));
     }
 
     @Override
@@ -87,7 +88,8 @@ public class DeviceProfileServiceImpl implements DeviceProfileService {
         if (id == null || id.isBlank()) {
             return Future.failedFuture(new IllegalArgumentException("Profile id cannot be empty"));
         }
-        return repository.deleteById(id);
+        return repository.deleteById(id)
+            .onSuccess(deleted -> log.info("Delete device profile id={} deleted={}", id, deleted));
     }
 
     @Override
@@ -121,6 +123,8 @@ public class DeviceProfileServiceImpl implements DeviceProfileService {
         }
 
         return targetFuture.compose(target -> {
+            log.info("Testing SNMP reachability target={}:{} version={}",
+                target.getHost(), target.getPort(), target.getVersion());
             RequestEnvelope request = new RequestEnvelope(
                 "ping-" + UUID.randomUUID(),
                 "SNMP_PING",

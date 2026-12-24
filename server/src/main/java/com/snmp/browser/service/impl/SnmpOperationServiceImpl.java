@@ -15,6 +15,8 @@ import io.vertx.core.Vertx;
 import io.vertx.core.eventbus.ReplyException;
 import io.vertx.core.json.JsonArray;
 import io.vertx.core.json.JsonObject;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -24,12 +26,9 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
-/**
- * Service Implementation for Core SNMP Operations & Table Viewer.
- * Coordinates target credential resolution with ConfigVerticle, MIB resolution,
- * and execution with GoProcessExecutorVerticle.
- */
 public class SnmpOperationServiceImpl implements SnmpOperationService {
+
+    private static final Logger log = LoggerFactory.getLogger(SnmpOperationServiceImpl.class);
 
     private final Vertx vertx;
 
@@ -66,6 +65,9 @@ public class SnmpOperationServiceImpl implements SnmpOperationService {
                     ctx.target,
                     params
                 );
+                log.info("Executing {} target={}:{} oids={}", action,
+                    ctx.target.getHost(), ctx.target.getPort(),
+                    request.getOids() != null ? request.getOids().size() : 0);
                 return sendToGoEngine(envelope);
             });
     }
@@ -100,11 +102,16 @@ public class SnmpOperationServiceImpl implements SnmpOperationService {
                     ctx.target,
                     params
                 );
+                log.info("Executing SNMP_TABLE target={}:{} tableOid={}",
+                    ctx.target.getHost(), ctx.target.getPort(), effectiveOid);
                 return sendToGoEngine(envelope).map(goResp -> {
                     if ("SUCCESS".equalsIgnoreCase(goResp.getString("status"))) {
                         JsonObject data = goResp.getJsonObject("data");
                         if (data != null) {
                             applyTableTransforms(data, request);
+                            log.info("SNMP_TABLE tableOid={} totalRows={} filteredRows={} returnedRows={}",
+                                effectiveOid, data.getInteger("totalRows"),
+                                data.getInteger("filteredRows"), data.getInteger("rowCount"));
                         }
                     }
                     return goResp;

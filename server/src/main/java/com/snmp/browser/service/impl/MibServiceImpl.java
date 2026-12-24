@@ -27,10 +27,6 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
-/**
- * Coordinates custom MIB compilation (via Go gomib) and PostgreSQL persistence
- * alongside O(1) built-in embedded MIB queries.
- */
 public class MibServiceImpl implements MibService {
 
     private static final Logger log = LoggerFactory.getLogger(MibServiceImpl.class);
@@ -61,6 +57,7 @@ public class MibServiceImpl implements MibService {
 
         return vertx.fileSystem().writeFile(tempPath.toString(), Buffer.buffer(rawContent))
             .compose(v -> {
+                log.info("Parsing uploaded MIB file='{}' ({} bytes)", fileName, rawContent.length());
                 RequestParams params = new RequestParams();
                 params.setMibFilePath(tempPath.toString());
                 return requestGoEngine("PARSE_MIB", params, 10000);
@@ -92,9 +89,13 @@ public class MibServiceImpl implements MibService {
                 }
 
                 return repository.saveModuleWithNodes(module, nodes, rawContent)
-                    .map(saved -> new JsonObject()
-                        .put("module", JsonObject.mapFrom(saved))
-                        .put("diagnostics", data.getJsonArray("diagnostics", new JsonArray())));
+                    .map(saved -> {
+                        log.info("Saved custom MIB module '{}' (id={}, nodes={})",
+                            saved.getName(), saved.getId(), saved.getNodeCount());
+                        return new JsonObject()
+                            .put("module", JsonObject.mapFrom(saved))
+                            .put("diagnostics", data.getJsonArray("diagnostics", new JsonArray()));
+                    });
             });
     }
 
@@ -130,7 +131,11 @@ public class MibServiceImpl implements MibService {
         if (id == null || id.isBlank()) {
             return Future.failedFuture(new IllegalArgumentException("Module id is required"));
         }
-        return repository.deleteModuleById(id);
+        return repository.deleteModuleById(id)
+            .map(deleted -> {
+                log.info("Delete custom MIB module id={} deleted={}", id, deleted);
+                return deleted;
+            });
     }
 
     @Override

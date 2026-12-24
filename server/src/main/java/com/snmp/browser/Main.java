@@ -10,11 +10,6 @@ import org.slf4j.LoggerFactory;
 import java.io.File;
 import java.nio.file.Files;
 
-/**
- * Single-point bootstrap application.
- * Run this class directly (via IDE 'Run', `java -jar ...`, or `mvn compile exec:java`)
- * to boot up the complete Reactive SNMP MIB Browser Server.
- */
 public class Main
 {
 
@@ -48,6 +43,7 @@ public class Main
                     pg.getInteger("port", 5432),
                     pg.getString("database", "postgres"),
                     pg.getString("user", "postgres"));
+                log.info("SNMP MIB Browser Server READY on http://localhost:{} | {}", httpPort, pgInfo);
             })
             .onFailure(err -> {
                 log.error("FATAL: Failed to start server: {}", err.getMessage(), err);

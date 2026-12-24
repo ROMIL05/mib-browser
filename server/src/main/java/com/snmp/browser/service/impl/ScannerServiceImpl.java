@@ -31,11 +31,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
-/**
- * Coordinates MIB Scanner (SCAN_SUBNET), SNMP Range Ping (PING_RANGE), and
- * Community/Credential Checker (CHECK_CREDENTIALS) operations with high-concurrency
- * Go workers, in-flight job deduplication, and bounded job tracking.
- */
 public class ScannerServiceImpl implements ScannerService {
 
     private static final Logger log = LoggerFactory.getLogger(ScannerServiceImpl.class);
@@ -45,7 +40,6 @@ public class ScannerServiceImpl implements ScannerService {
     private final Vertx vertx;
     private final JsonObject scannerConfig;
 
-    // Ordered bounded store ensuring deterministic FIFO eviction when exceeding MAX_TRACKED_JOBS
     private final Map<String, JsonObject> jobStore = Collections.synchronizedMap(
         new LinkedHashMap<>(32, 0.75f, false) {
             @Override
@@ -55,7 +49,6 @@ public class ScannerServiceImpl implements ScannerService {
         }
     );
 
-    // Tracks active RUNNING jobs by canonical request signature to prevent duplicate network sweeps
     private final Map<String, InFlightExecution> inFlightJobs = new ConcurrentHashMap<>();
 
     public ScannerServiceImpl(Vertx vertx) {
@@ -211,6 +204,8 @@ public class ScannerServiceImpl implements ScannerService {
         // Check if an identical scan is already RUNNING
         InFlightExecution existing = inFlightJobs.get(signature);
         if (existing != null && !existing.future.isComplete()) {
+            log.info("In-flight deduplication hit for {} [{}] (joining active job [{}])",
+                jobType, request.getIpRange(), existing.jobId);
             if (isAsync) {
                 JsonObject snap = jobStore.get(existing.jobId);
                 JsonObject reply = snap != null
@@ -227,7 +222,8 @@ public class ScannerServiceImpl implements ScannerService {
         }
 
         String jobId = idPrefix + UUID.randomUUID();
-        log.debug("Starting {} [{}] with dynamic plan: {}", jobType, jobId, plan.toJson());
+        log.info("Starting {} [{}] ipRange={} async={} dynamicPlan={}",
+            jobType, jobId, request.getIpRange().trim(), isAsync, plan.toJson());
         JsonObject initialJob = new JsonObject()
             .put("jobId", jobId)
             .put("type", jobType)
@@ -344,6 +340,8 @@ public class ScannerServiceImpl implements ScannerService {
             .put("completedAt", Instant.now().toString())
             .put("result", goResp);
         jobStore.put(jobId, updated);
+        log.info("Completed scan job [{}] status={} engineTimeMs={}",
+            jobId, updated.getString("status"), goResp.getLong("executionTimeMs", 0L));
         return goResp.copy().put("jobId", jobId);
     }
 
@@ -353,6 +351,7 @@ public class ScannerServiceImpl implements ScannerService {
             .put("completedAt", Instant.now().toString())
             .put("error", err.getMessage());
         jobStore.put(jobId, failed);
+        log.error("Failed scan job [{}]: {}", jobId, err.getMessage());
     }
 
     private static final class InFlightExecution {
