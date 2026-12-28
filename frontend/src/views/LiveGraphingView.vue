@@ -28,10 +28,15 @@ const sessions = ref<PollingSession[]>([])
 const activeSessionId = ref('')
 const wsState = ref<'connecting' | 'open' | 'closed'>('closed')
 const starting = ref(false)
+const errorMsg = ref('')
 const seriesMap = reactive<Record<string, { label: string; points: Array<[number, number]> }>>({})
 
 let socket: ManagedWebSocket | null = null
 const MAX_POINTS = 120
+
+const isWaitingSamples = computed(
+  () => starting.value || (Boolean(activeSessionId.value) && chartSeries.value.length === 0)
+)
 
 const chartSeries = computed<ChartSeries[]>(() =>
   Object.values(seriesMap).map((s) => ({
@@ -66,11 +71,18 @@ function ingestFrame(frame: MetricFrame): void {
   }
 }
 
-function attachSession(sessionId: string): void {
+function attachSession(sessionId: string, initialSamples?: MetricFrame[]): void {
   disconnectWs()
   clearSeries()
   activeSessionId.value = sessionId
   metricMode.value = 'numericValue'
+
+  // Plot initial validated probe samples immediately without waiting for WS handshake
+  if (initialSamples && initialSamples.length > 0) {
+    for (const s of initialSamples) {
+      ingestFrame(s)
+    }
+  }
 
   socket = new ManagedWebSocket({
     path: `/ws/polling?sessionId=${encodeURIComponent(sessionId)}`,
@@ -79,8 +91,11 @@ function attachSession(sessionId: string): void {
     },
     onMessage: (msg) => {
       if (msg.type === 'HISTORY' && Array.isArray(msg.samples)) {
-        for (const s of msg.samples) {
-          ingestFrame(s as unknown as MetricFrame)
+        // Avoid duplicating points already seeded from initialSamples
+        if (chartSeries.value.length === 0) {
+          for (const s of msg.samples) {
+            ingestFrame(s as unknown as MetricFrame)
+          }
         }
       } else if (msg.streamType === 'METRIC' || msg.streamType === 'ERROR') {
         ingestFrame(msg as unknown as MetricFrame)
@@ -136,6 +151,7 @@ async function startSession(): Promise<void> {
   }
 
   starting.value = true
+  errorMsg.value = ''
   try {
     const created = await api.createPollingSession({
       ...(target.value.mode === 'profile'
@@ -146,9 +162,10 @@ async function startSession(): Promise<void> {
     })
     appStore.notify(`Polling session ready (${created.sessionId})`, 'success')
     await loadSessions()
-    attachSession(created.sessionId)
+    attachSession(created.sessionId, created.samples)
   } catch (err) {
-    appStore.notify((err as Error).message, 'error')
+    errorMsg.value = (err as Error).message
+    appStore.notify(errorMsg.value, 'error', 5500)
   } finally {
     starting.value = false
   }
@@ -222,11 +239,13 @@ onBeforeUnmount(disconnectWs)
         <div class="row-actions">
           <button class="btn btn-primary" type="button" :disabled="starting" @click="startSession">
             <Play :size="14" />
-            <span>{{ starting ? 'Starting...' : 'Start / Join Session' }}</span>
+            <span>{{ starting ? 'Validating & Starting...' : 'Start / Join Session' }}</span>
           </button>
         </div>
       </div>
     </section>
+
+    <div v-if="errorMsg" class="error-banner">{{ errorMsg }}</div>
 
     <section class="card">
       <div class="card-header">
@@ -266,6 +285,27 @@ onBeforeUnmount(disconnectWs)
           :y-axis-label="metricMode === 'ratePerSec' ? 'units/s' : 'value'"
           height="340px"
         />
+        <div v-else-if="isWaitingSamples" class="chart-loading">
+          <div class="spinner"></div>
+          <div class="loading-title">
+            {{
+              starting
+                ? 'Validating OID & probing device...'
+                : metricMode === 'ratePerSec'
+                  ? 'Waiting for counter delta rate...'
+                  : 'Waiting for first telemetry sample...'
+            }}
+          </div>
+          <div class="muted">
+            {{
+              starting
+                ? 'Executing initial SNMP GET before starting periodic session'
+                : metricMode === 'ratePerSec'
+                  ? 'Counter32/Counter64 rate requires at least 2 poll ticks (Integer/Gauge OIDs use Raw Value mode)'
+                  : `Stream connected (${wsState}) — chart will render automatically when the first sample arrives`
+            }}
+          </div>
+        </div>
         <EmptyState
           v-else
           title="No samples plotted yet"
@@ -323,5 +363,36 @@ onBeforeUnmount(disconnectWs)
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+.chart-loading {
+  height: 340px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.loading-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.spinner {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2.5px solid var(--border-strong);
+  border-top-color: var(--accent);
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 </style>
