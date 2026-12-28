@@ -10,8 +10,16 @@
 Client → Vue.js → Vert.x Backend → Go SNMP Engine → Network Devices
 ```
 
-* **Vert.x Backend (`server/`):** Handles REST/WebSocket API requests, connection configuration management, AES-GCM credential protection, PostgreSQL persistence, periodic graphing orchestration (`vertx.setPeriodic` with a minimum interval guardrail, default `10s`, min `5s`, and counter delta/rate calculation), and Go engine process supervision.
-* **Go SNMP Engine (`engine/`):** Executes stateless, short-lived native SNMP operations (`gosnmp`) and MIB processing (`gomib`) on demand—including each periodic graphing `SNMP_GET` tick and bulk range scanning—plus a persistent daemon workflow reserved for SNMP Trap listening.
+* **Vert.x Backend (`server/`):** Handles REST/WebSocket API requests (`/ws/polling`, `/ws/traps`), connection configuration management (with `CONFIG_TARGET_CHANGED` cache sync), AES-GCM credential protection, PostgreSQL persistence, periodic graphing orchestration (`vertx.setPeriodic` with a minimum interval guardrail, default `10s`, min `5s`, and counter delta/rate calculation), Trap Profile matching, `allowOnlyRegisteredDevices` filtering, async Webhook/Syslog trap forwarding, and Go engine process supervision.
+* **Go SNMP Engine (`engine/`):** Executes stateless, short-lived native SNMP operations (`gosnmp`) and MIB processing (`gomib`) on demand—including each periodic graphing `SNMP_GET` tick and bulk range scanning—plus an always-on `LISTEN_TRAPS` UDP daemon (default non-root port `10162`) for SNMPv1/v2c Traps and Informs.
+
+### Default Ports & Configuration (`conf/application.json`)
+
+* **HTTP & WebSocket Gateway:** `8085` (`/api/v1/*`, `/ws/polling`, `/ws/traps`)
+* **SNMP Trap Listener (UDP):** `0.0.0.0:10162` (`trap.enabled`, `trap.host`, `trap.port`, `trap.allowOnlyRegisteredDevices`)
+* **PostgreSQL:** `localhost:5432/mibrowser`
+
+> **Note:** Upstream `gosnmp`'s `TrapListener` has known reliability caveats for SNMPv3 traps; SNMPv1 Traps, SNMPv2c Traps, and SNMPv2c Informs (with automatic ACK) are verified end-to-end.
 
 ### Technology Stack
 
@@ -22,7 +30,9 @@ Client → Vue.js → Vert.x Backend → Go SNMP Engine → Network Devices
 
 ---
 
-## Planned Features (13 Modules)
+## Features (13 Backend Modules Implemented)
+
+> Backend (`server/` + `engine/`) implements all 13 modules with automated Go and Java integration tests. Vue.js frontend is next.
 
 1. **Connection Manager:** Device connection configuration and credential profiles (SNMPv1, v2c, v3)
 2. **MIB File Manager:** Upload, validate, organize, and manage MIB files

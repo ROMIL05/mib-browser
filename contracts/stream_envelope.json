@@ -21,19 +21,38 @@
       }
     },
     {
+      "title": "ListenerReadyEvent",
+      "type": "object",
+      "required": ["streamType", "address", "timestamp"],
+      "properties": {
+        "streamType": { "type": "string", "const": "LISTENER_READY" },
+        "address": { "type": "string", "description": "Bound UDP host:port e.g. 0.0.0.0:10162" },
+        "timestamp": { "type": "integer", "description": "Epoch milliseconds" }
+      }
+    },
+    {
       "title": "TrapEvent",
       "type": "object",
       "required": ["streamType", "timestamp", "sourceIp", "version"],
       "properties": {
         "streamType": { "type": "string", "const": "TRAP" },
         "timestamp": { "type": "integer", "description": "Epoch milliseconds" },
+        "id": { "type": "string", "description": "Assigned UUID (present after Vert.x persistence/enrichment)" },
+        "receivedAt": { "type": "string", "format": "date-time", "description": "ISO-8601 receipt timestamp (Vert.x enriched)" },
         "sourceIp": { "type": "string" },
+        "deviceId": { "type": "string", "description": "Matched Connection Manager device profile ID (Vert.x enriched)" },
+        "deviceName": { "type": "string", "description": "Matched Connection Manager device name (Vert.x enriched)" },
         "version": { "type": "string", "enum": ["v1", "v2c", "v3"] },
+        "isInform": { "type": "boolean", "description": "True when received as an SNMP InformRequest (auto-ACKed by Go listener)" },
         "enterprise": { "type": "string" },
         "genericTrap": { "type": "integer" },
         "specificTrap": { "type": "integer" },
         "trapOid": { "type": "string" },
         "trapName": { "type": "string" },
+        "severity": { "type": "string", "enum": ["INFO", "WARNING", "CRITICAL"], "description": "Matched Trap Profile severity (Vert.x enriched)" },
+        "matchedProfileId": { "type": "string", "description": "Matched Trap Profile ID (Vert.x enriched)" },
+        "matchedProfileName": { "type": "string", "description": "Matched Trap Profile name (Vert.x enriched)" },
+        "forwardedCount": { "type": "integer", "description": "Count of successful Webhook/Syslog forwards (Vert.x enriched)" },
         "variables": {
           "type": "array",
           "items": {

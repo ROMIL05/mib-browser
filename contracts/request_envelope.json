@@ -19,9 +19,14 @@
         "SNMP_SET",
         "SNMP_TABLE",
         "SNMP_PING",
+        "PING_RANGE",
         "SCAN_SUBNET",
         "CHECK_CREDENTIALS",
-        "PARSE_MIB"
+        "PARSE_MIB",
+        "MIB_TREE",
+        "MIB_LOOKUP",
+        "MIB_SEARCH",
+        "MIB_LIST_MODULES"
       ]
     },
     "timeoutMs": {
@@ -85,7 +90,13 @@
           "type": "array",
           "items": { "type": "string" }
         },
-        "mibFilePath": { "type": "string" }
+        "mibFilePath": { "type": "string" },
+        "mibContent": { "type": "string" },
+        "parentOid": { "type": "string" },
+        "query": { "type": "string" },
+        "limit": { "type": "integer", "minimum": 1 },
+        "concurrency": { "type": "integer", "minimum": 1 },
+        "reachableOnly": { "type": "boolean" }
       }
     }
   }
