@@ -168,6 +168,12 @@ public class MibServiceImpl implements MibService {
                     merged.put(custom.getOid(), custom);
                 }
 
+                // Hide RFC null-identifier arc "0" (and its child "0.0" zeroDotZero) from root tree browsing;
+                // it remains available via MIB_LOOKUP for RFC decoding.
+                if (cleanParent.isEmpty()) {
+                    merged.remove("0");
+                }
+
                 List<MibNode> sorted = new ArrayList<>(merged.values());
                 sorted.sort(Comparator.comparingLong(MibNode::getArc));
 
