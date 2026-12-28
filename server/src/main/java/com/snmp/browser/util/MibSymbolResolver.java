@@ -9,12 +9,15 @@ import io.vertx.core.json.JsonObject;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 
 /**
  * Resolves MIB symbol names (including custom PostgreSQL MIB symbols with optional instance suffix)
  * into numeric OIDs via EventBus before dispatching requests to the Go engine.
  */
 public final class MibSymbolResolver {
+
+    private static final Pattern NUMERIC_OID_PATTERN = Pattern.compile("\\d+(?:\\.\\d+)*");
 
     private MibSymbolResolver() {}
 
@@ -24,14 +27,7 @@ public final class MibSymbolResolver {
         if (clean.startsWith(".")) {
             clean = clean.substring(1);
         }
-        if (clean.isEmpty()) return false;
-        for (int i = 0; i < clean.length(); i++) {
-            char c = clean.charAt(i);
-            if ((c < '0' || c > '9') && c != '.') {
-                return false;
-            }
-        }
-        return true;
+        return NUMERIC_OID_PATTERN.matcher(clean).matches();
     }
 
     public static Future<String> resolveOid(Vertx vertx, String oidOrName) {

@@ -148,6 +148,20 @@ public class PollingWebSocketIntegrationTest {
                                 return;
                             }
 
+                            if ("HISTORY".equals(type)) {
+                                JsonArray hist = frame.getJsonArray("samples", new JsonArray());
+                                for (int i = 0; i < hist.size(); i++) {
+                                    JsonObject h = hist.getJsonObject(i);
+                                    if ("METRIC".equals(h.getString("streamType"))) {
+                                        metricFrames.add(h);
+                                    }
+                                }
+                                if (metricFrames.size() == 1) {
+                                    mockAgent.putCounter32("1.3.6.1.2.1.2.2.1.10.1", 2500);
+                                }
+                                return;
+                            }
+
                             if ("METRIC".equals(streamType)) {
                                 metricFrames.add(frame);
                                 if (metricFrames.size() == 1) {
@@ -236,6 +250,73 @@ public class PollingWebSocketIntegrationTest {
                         testContext.verify(() -> {
                             assertEquals(200, delRes.getInteger("_httpStatus"));
                             assertTrue(delRes.getJsonObject("_body").getBoolean("stopped"));
+                            testContext.completeNow();
+                        });
+                    }));
+            }));
+    }
+
+    @Test
+    @DisplayName("P4 Test: Reject Garbage Text, Non-Numeric String OID, and NoSuchInstance Without Creating Session")
+    void testRejectInvalidAndNonNumericOids(Vertx vertx, VertxTestContext testContext) {
+        int testPort = 18095;
+        JsonObject config = new JsonObject()
+            .put("http.port", testPort)
+            .put("engine.binary.path", binaryPath);
+
+        DeploymentOptions workerOpts = new DeploymentOptions().setWorker(true).setConfig(config);
+        DeploymentOptions standardOpts = new DeploymentOptions().setConfig(config);
+        JsonObject testPollingCfg = new JsonObject().put("minIntervalMs", 500);
+
+        vertx.deployVerticle(new GoProcessExecutorVerticle(), workerOpts)
+            .compose(id1 -> vertx.deployVerticle(new MibVerticle(new MockMibRepository()), standardOpts))
+            .compose(id2 -> vertx.deployVerticle(new PollingVerticle(testPollingCfg), standardOpts))
+            .compose(id3 -> vertx.deployVerticle(new HttpServerVerticle(), standardOpts))
+            .onComplete(testContext.succeeding(deployed -> {
+                HttpClient client = vertx.createHttpClient();
+                JsonObject baseTarget = new JsonObject()
+                    .put("host", "127.0.0.1")
+                    .put("port", mockAgent.getPort())
+                    .put("version", "v2c")
+                    .put("community", "public");
+
+                JsonObject garbageReq = new JsonObject()
+                    .put("target", baseTarget)
+                    .put("oids", new JsonArray(List.of("asdfghjkl-garbage")))
+                    .put("pollIntervalMs", 5000);
+
+                JsonObject nonNumericReq = new JsonObject()
+                    .put("target", baseTarget)
+                    .put("oids", new JsonArray(List.of("1.3.6.1.2.1.1.1.0")))
+                    .put("pollIntervalMs", 5000);
+
+                JsonObject noSuchInstanceReq = new JsonObject()
+                    .put("target", baseTarget)
+                    .put("oids", new JsonArray(List.of("1.3.6.1.2.1.1.3")))
+                    .put("pollIntervalMs", 5000);
+
+                requestJson(client, HttpMethod.POST, testPort, "/api/v1/polling/sessions", garbageReq)
+                    .compose(res1 -> {
+                        assertEquals(400, res1.getInteger("_httpStatus"));
+                        assertTrue(res1.getJsonObject("_body").getString("message").contains("Invalid OID"));
+                        return requestJson(client, HttpMethod.POST, testPort, "/api/v1/polling/sessions", nonNumericReq);
+                    })
+                    .compose(res2 -> {
+                        assertEquals(400, res2.getInteger("_httpStatus"));
+                        assertTrue(res2.getJsonObject("_body").getString("message").contains("non-numeric"));
+                        return requestJson(client, HttpMethod.POST, testPort, "/api/v1/polling/sessions", noSuchInstanceReq);
+                    })
+                    .compose(res3 -> {
+                        assertEquals(400, res3.getInteger("_httpStatus"));
+                        String msg3 = res3.getJsonObject("_body").getString("message");
+                        assertTrue(msg3.contains("NoSuchInstance") || msg3.contains("NoSuchObject"),
+                            "Expected NoSuchInstance or NoSuchObject, got: " + msg3);
+                        return requestJson(client, HttpMethod.GET, testPort, "/api/v1/polling/sessions", null);
+                    })
+                    .onComplete(testContext.succeeding(listRes -> {
+                        testContext.verify(() -> {
+                            assertEquals(200, listRes.getInteger("_httpStatus"));
+                            assertEquals(0, listRes.getJsonObject("_body").getInteger("count"));
                             testContext.completeNow();
                         });
                     }));

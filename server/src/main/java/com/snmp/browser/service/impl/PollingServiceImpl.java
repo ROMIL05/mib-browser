@@ -42,6 +42,9 @@ public class PollingServiceImpl implements PollingService {
     public static final int DEFAULT_MAX_INTERVAL_MS = 300_000;
     private static final int SAMPLE_BUFFER_CAPACITY = 120;
     private static final double COUNTER32_MODULO = 4_294_967_296.0;
+    private static final Set<String> SNMP_EXCEPTION_TYPES = Set.of(
+        "NoSuchInstance", "NoSuchObject", "EndOfMibView"
+    );
 
     private final Vertx vertx;
     private final int minIntervalMs;
@@ -104,7 +107,23 @@ public class PollingServiceImpl implements PollingService {
         }
 
         return resolveTarget(request).compose(ctx ->
-            MibSymbolResolver.resolveOids(vertx, request.getOids()).map(resolvedOids -> {
+            MibSymbolResolver.resolveOids(vertx, request.getOids()).compose(resolvedOids -> {
+                // 1. Reject garbage / unresolved MIB symbols before touching the Go engine or session map
+                List<String> invalidInputs = new ArrayList<>();
+                for (int i = 0; i < resolvedOids.size(); i++) {
+                    String candidate = resolvedOids.get(i);
+                    if (!MibSymbolResolver.isNumericOid(candidate)) {
+                        invalidInputs.add(request.getOids().get(i));
+                    }
+                }
+                if (!invalidInputs.isEmpty()) {
+                    return Future.failedFuture(new IllegalArgumentException(
+                        "Invalid OID or unresolved MIB symbol: " + String.join(", ", invalidInputs)
+                            + ". Enter numeric OID(s) (e.g. 1.3.6.1.2.1.1.3.0) or valid MIB symbol(s)."
+                    ));
+                }
+
+                // 2. Reuse active matching session if already validated & running
                 String sessionKey = buildSessionKey(ctx.target, resolvedOids, intervalMs);
                 String existingId = keyToSessionId.get(sessionKey);
                 if (existingId != null) {
@@ -113,35 +132,54 @@ public class PollingServiceImpl implements PollingService {
                         shared.subscribers.add(subscriberId);
                         log.info("Shared active polling session [{}] for subscriber [{}] ({} subscribers)",
                             shared.sessionId, subscriberId, shared.subscribers.size());
-                        return buildSessionResponse(shared, true);
+                        return Future.succeededFuture(buildSessionResponse(shared, true));
                     }
                 }
 
-                String sessionId = "poll-" + UUID.randomUUID();
-                String topic = "snmp.polling.stream." + sessionId;
+                // 3. Initial probe SNMP_GET: only create & persist the session if real graphable numeric data comes back
+                return executeInitialProbe(ctx, resolvedOids).map(probe -> {
+                    // Re-check in case an identical session completed probing concurrently
+                    String concurrentId = keyToSessionId.get(sessionKey);
+                    if (concurrentId != null) {
+                        PollingSession shared = sessions.get(concurrentId);
+                        if (shared != null && shared.active.get()) {
+                            shared.subscribers.add(subscriberId);
+                            return buildSessionResponse(shared, true);
+                        }
+                    }
 
-                PollingSession session = new PollingSession(
-                    sessionId,
-                    sessionKey,
-                    topic,
-                    ctx.target,
-                    ctx.timeoutMs,
-                    ctx.retries,
-                    resolvedOids,
-                    intervalMs
-                );
-                session.subscribers.add(subscriberId);
+                    String sessionId = "poll-" + UUID.randomUUID();
+                    String topic = "snmp.polling.stream." + sessionId;
 
-                sessions.put(sessionId, session);
-                keyToSessionId.put(sessionKey, sessionId);
+                    PollingSession session = new PollingSession(
+                        sessionId,
+                        sessionKey,
+                        topic,
+                        ctx.target,
+                        ctx.timeoutMs,
+                        ctx.retries,
+                        resolvedOids,
+                        intervalMs
+                    );
+                    session.subscribers.add(subscriberId);
 
-                log.info("Started periodic polling session [{}] target={}:{} oids={} interval={}ms (short-lived Go SNMP_GET per tick)",
-                    sessionId, session.targetHost, session.targetPort, resolvedOids, intervalMs);
+                    // Seed initial probe sample(s) directly so sample #1 is immediate with zero wasted Go call
+                    for (int i = 0; i < probe.results.size(); i++) {
+                        JsonObject metric = probe.results.getJsonObject(i);
+                        JsonObject frame = buildMetricFrame(session, metric, probe.epochMs);
+                        session.appendSample(frame);
+                    }
 
-                pollOnce(session);
-                session.timerId = vertx.setPeriodic(intervalMs, id -> pollOnce(session));
+                    sessions.put(sessionId, session);
+                    keyToSessionId.put(sessionKey, sessionId);
 
-                return buildSessionResponse(session, true);
+                    log.info("Validated & started periodic polling session [{}] target={}:{} oids={} interval={}ms (short-lived Go SNMP_GET per tick)",
+                        sessionId, session.targetHost, session.targetPort, resolvedOids, intervalMs);
+
+                    session.timerId = vertx.setPeriodic(intervalMs, id -> pollOnce(session));
+
+                    return buildSessionResponse(session, true);
+                });
             })
         );
     }
@@ -235,6 +273,91 @@ public class PollingServiceImpl implements PollingService {
             stopSession(session);
         }
         return Future.succeededFuture();
+    }
+
+    private Future<ProbeResult> executeInitialProbe(TargetContext ctx, List<String> resolvedOids) {
+        RequestParams params = new RequestParams();
+        params.setOids(resolvedOids);
+        RequestEnvelope env = new RequestEnvelope(
+            "probe-" + UUID.randomUUID(),
+            "SNMP_GET",
+            ctx.timeoutMs,
+            ctx.retries,
+            ctx.target,
+            params
+        );
+
+        Promise<ProbeResult> promise = Promise.promise();
+        vertx.eventBus().<JsonObject>request(
+            EventBusAddresses.PROCESS_EXECUTE,
+            JsonObject.mapFrom(env),
+            ar -> {
+                if (ar.failed()) {
+                    promise.fail(new IllegalArgumentException(
+                        "Cannot start polling: SNMP probe failed — " + ar.cause().getMessage()
+                    ));
+                    return;
+                }
+
+                JsonObject resp = ar.result().body();
+                if (!"SUCCESS".equalsIgnoreCase(resp.getString("status"))) {
+                    JsonObject err = resp.getJsonObject("error", new JsonObject());
+                    String code = err.getString("code", "SNMP_ERROR");
+                    String message = err.getString("message", "SNMP probe failed");
+                    promise.fail(new IllegalArgumentException(
+                        "Cannot start polling (" + code + "): " + message
+                    ));
+                    return;
+                }
+
+                JsonArray results = resp.getJsonObject("data", new JsonObject()).getJsonArray("results");
+                if (results == null || results.isEmpty()) {
+                    promise.fail(new IllegalArgumentException(
+                        "Cannot start polling: device returned no values for requested OID(s)"
+                    ));
+                    return;
+                }
+
+                List<String> problems = new ArrayList<>();
+                for (int i = 0; i < results.size(); i++) {
+                    JsonObject metric = results.getJsonObject(i);
+                    String oid = metric.getString("oid", "");
+                    String name = metric.getString("name", "");
+                    String type = metric.getString("type", "");
+                    String label = name.isBlank() ? oid : name + " (" + oid + ")";
+
+                    if (SNMP_EXCEPTION_TYPES.contains(type)) {
+                        String hint = "NoSuchInstance".equals(type) && !oid.endsWith(".0")
+                            ? " — scalar OIDs require .0 suffix (e.g. " + oid + ".0)"
+                            : "";
+                        problems.add(label + " returned " + type + hint);
+                    } else if (extractNumericValue(metric.getValue("value")) == null) {
+                        problems.add(label + " has non-numeric type '" + type + "' and cannot be graphed");
+                    }
+                }
+
+                if (!problems.isEmpty()) {
+                    String reason = "Cannot start polling: " + String.join("; ", problems);
+                    log.warn("Rejected polling probe for target={}:{} -> {}",
+                        ctx.target.getHost(), ctx.target.getPort(), reason);
+                    promise.fail(new IllegalArgumentException(reason));
+                    return;
+                }
+
+                promise.complete(new ProbeResult(System.currentTimeMillis(), results));
+            }
+        );
+        return promise.future();
+    }
+
+    private static final class ProbeResult {
+        final long epochMs;
+        final JsonArray results;
+
+        ProbeResult(long epochMs, JsonArray results) {
+            this.epochMs = epochMs;
+            this.results = results;
+        }
     }
 
     private void pollOnce(PollingSession session) {
