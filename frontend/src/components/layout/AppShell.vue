@@ -123,7 +123,7 @@ onBeforeUnmount(() => {
         <div class="topbar-right">
           <div class="status-pill" :class="appStore.apiUp ? 'ok' : appStore.apiUp === false ? 'err' : ''">
             <span class="dot"></span>
-            <span>API {{ appStore.apiUp ? 'Online' : appStore.apiUp === false ? 'Offline' : 'Checking' }}</span>
+            <span>Backend {{ appStore.apiUp ? 'Live' : appStore.apiUp === false ? 'Off' : 'Checking' }}</span>
           </div>
 
           <div

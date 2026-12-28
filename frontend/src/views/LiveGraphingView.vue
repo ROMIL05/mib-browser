@@ -30,12 +30,26 @@ const wsState = ref<'connecting' | 'open' | 'closed'>('closed')
 const starting = ref(false)
 const errorMsg = ref('')
 const seriesMap = reactive<Record<string, { label: string; points: Array<[number, number]> }>>({})
+const observedTypes = reactive<Record<string, string>>({})
 
 let socket: ManagedWebSocket | null = null
 const MAX_POINTS = 120
 
+const observedTypeList = computed(() => Array.from(new Set(Object.values(observedTypes))))
+const hasCounterTypes = computed(() =>
+  observedTypeList.value.some((t) => t === 'Counter32' || t === 'Counter64')
+)
+const rateUnsupported = computed(
+  () =>
+    metricMode.value === 'ratePerSec' &&
+    observedTypeList.value.length > 0 &&
+    !hasCounterTypes.value
+)
+
 const isWaitingSamples = computed(
-  () => starting.value || (Boolean(activeSessionId.value) && chartSeries.value.length === 0)
+  () =>
+    starting.value ||
+    (Boolean(activeSessionId.value) && chartSeries.value.length === 0 && !rateUnsupported.value)
 )
 
 const chartSeries = computed<ChartSeries[]>(() =>
@@ -51,12 +65,21 @@ function clearSeries(): void {
   }
 }
 
+function clearObservedTypes(): void {
+  for (const k of Object.keys(observedTypes)) {
+    delete observedTypes[k]
+  }
+}
+
 function ingestFrame(frame: MetricFrame): void {
   if (frame.streamType === 'ERROR') {
     appStore.notify(frame.error?.message || 'Polling tick error', 'error')
     return
   }
   if (frame.streamType !== 'METRIC' || !frame.oid) return
+  if (frame.type) {
+    observedTypes[frame.oid] = frame.type
+  }
 
   const val = metricMode.value === 'ratePerSec' ? frame.ratePerSec : frame.numericValue
   if (val === undefined || val === null || Number.isNaN(Number(val))) return
@@ -74,6 +97,7 @@ function ingestFrame(frame: MetricFrame): void {
 function attachSession(sessionId: string, initialSamples?: MetricFrame[]): void {
   disconnectWs()
   clearSeries()
+  clearObservedTypes()
   activeSessionId.value = sessionId
   metricMode.value = 'numericValue'
 
@@ -177,6 +201,7 @@ async function stopSession(id: string): Promise<void> {
     if (activeSessionId.value === id) {
       disconnectWs()
       clearSeries()
+      clearObservedTypes()
       activeSessionId.value = ''
     }
     appStore.notify('Polling session stopped', 'info')
@@ -285,6 +310,22 @@ onBeforeUnmount(disconnectWs)
           :y-axis-label="metricMode === 'ratePerSec' ? 'units/s' : 'value'"
           height="340px"
         />
+        <EmptyState
+          v-else-if="rateUnsupported"
+          :title="`Counter Rate / sec not available for ${observedTypeList.join(', ')}`"
+          description="Delta rate/sec is only computed for monotonic Counter32 and Counter64 OIDs (e.g. ifInOctets.1)."
+        >
+          <button
+            class="btn btn-primary btn-sm"
+            type="button"
+            @click="
+              metricMode = 'numericValue';
+              reloadMode()
+            "
+          >
+            Switch to Raw Value
+          </button>
+        </EmptyState>
         <div v-else-if="isWaitingSamples" class="chart-loading">
           <div class="spinner"></div>
           <div class="loading-title">
