@@ -59,6 +59,54 @@ public class DatabaseConfig {
         CREATE INDEX IF NOT EXISTS idx_mib_nodes_parent ON mib_nodes(parent_oid);
         CREATE INDEX IF NOT EXISTS idx_mib_nodes_module ON mib_nodes(module_name);
         CREATE INDEX IF NOT EXISTS idx_mib_nodes_name ON mib_nodes(LOWER(name));
+
+        CREATE TABLE IF NOT EXISTS trap_forward_targets (
+            id VARCHAR(64) PRIMARY KEY,
+            name VARCHAR(255) NOT NULL,
+            type VARCHAR(32) NOT NULL,
+            endpoint VARCHAR(512) NOT NULL,
+            enabled BOOLEAN NOT NULL DEFAULT TRUE,
+            headers JSONB,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+
+        CREATE TABLE IF NOT EXISTS trap_profiles (
+            id VARCHAR(64) PRIMARY KEY,
+            name VARCHAR(255) NOT NULL,
+            trap_oid VARCHAR(255) NOT NULL,
+            severity VARCHAR(32) NOT NULL DEFAULT 'INFO',
+            description TEXT,
+            enabled BOOLEAN NOT NULL DEFAULT TRUE,
+            forward_target_ids JSONB,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+
+        CREATE TABLE IF NOT EXISTS received_traps (
+            id VARCHAR(64) PRIMARY KEY,
+            received_at TIMESTAMPTZ NOT NULL,
+            source_ip VARCHAR(128) NOT NULL,
+            device_id VARCHAR(64),
+            device_name VARCHAR(255),
+            version VARCHAR(16) NOT NULL,
+            is_inform BOOLEAN NOT NULL DEFAULT FALSE,
+            enterprise VARCHAR(255),
+            generic_trap INT DEFAULT 0,
+            specific_trap INT DEFAULT 0,
+            trap_oid VARCHAR(255),
+            trap_name VARCHAR(255),
+            severity VARCHAR(32) NOT NULL DEFAULT 'INFO',
+            matched_profile_id VARCHAR(64),
+            matched_profile_name VARCHAR(255),
+            variables JSONB,
+            forwarded_count INT NOT NULL DEFAULT 0
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_received_traps_ts ON received_traps(received_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_received_traps_source ON received_traps(source_ip);
+        CREATE INDEX IF NOT EXISTS idx_received_traps_oid ON received_traps(trap_oid);
+        CREATE INDEX IF NOT EXISTS idx_received_traps_severity ON received_traps(severity);
         """;
 
     public static Pool createPgPool(Vertx vertx, JsonObject pgConfig) {
@@ -80,7 +128,7 @@ public class DatabaseConfig {
         log.info("Verifying PostgreSQL database schema...");
         return pool.query(DDL_SCHEMA).execute()
             .map(res -> {
-                log.info("PostgreSQL schema verified successfully (device_profiles, mib_modules, mib_nodes tables ready)");
+                log.info("PostgreSQL schema verified successfully (device_profiles, mib_*, trap_* tables ready)");
                 return (Void) null;
             });
     }

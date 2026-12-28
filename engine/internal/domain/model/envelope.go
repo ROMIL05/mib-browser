@@ -94,6 +94,7 @@ type TrapEvent struct {
 	Timestamp    int64        `json:"timestamp"`  // Epoch ms
 	SourceIP     string       `json:"sourceIp"`
 	Version      string       `json:"version"` // "v1", "v2c", "v3"
+	IsInform     bool         `json:"isInform,omitempty"`
 	Enterprise   string       `json:"enterprise,omitempty"`
 	GenericTrap  int          `json:"genericTrap,omitempty"`
 	SpecificTrap int          `json:"specificTrap,omitempty"`

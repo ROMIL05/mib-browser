@@ -6,8 +6,10 @@ import com.snmp.browser.handler.MibHandler;
 import com.snmp.browser.handler.PollingHandler;
 import com.snmp.browser.handler.ScannerHandler;
 import com.snmp.browser.handler.SnmpOperationHandler;
+import com.snmp.browser.handler.TrapHandler;
 import com.snmp.browser.service.impl.SnmpOperationServiceImpl;
 import com.snmp.browser.verticle.ws.PollingWebSocketHandler;
+import com.snmp.browser.verticle.ws.TrapWebSocketHandler;
 import io.vertx.core.AbstractVerticle;
 import io.vertx.core.Promise;
 import io.vertx.core.http.HttpMethod;
@@ -83,7 +85,9 @@ public class HttpServerVerticle extends AbstractVerticle {
         MibHandler mibHandler = new MibHandler(vertx);
         ScannerHandler scannerHandler = new ScannerHandler(vertx);
         PollingHandler pollingHandler = new PollingHandler(vertx);
+        TrapHandler trapHandler = new TrapHandler(vertx);
         PollingWebSocketHandler pollingWsHandler = new PollingWebSocketHandler(vertx);
+        TrapWebSocketHandler trapWsHandler = new TrapWebSocketHandler(vertx);
 
         // 4. Route Mapping
         router.get("/api/v1/health").handler(healthHandler);
@@ -122,13 +126,46 @@ public class HttpServerVerticle extends AbstractVerticle {
         router.get("/api/v1/polling/sessions/:id/samples").handler(pollingHandler::handleGetSamples);
         router.delete("/api/v1/polling/sessions/:id").handler(pollingHandler::handleDeleteSession);
 
+        // Trap Listener control & config (register static routes before /api/v1/traps/:id)
+        router.get("/api/v1/traps/listener/status").handler(trapHandler::handleListenerStatus);
+        router.post("/api/v1/traps/listener/start").handler(trapHandler::handleListenerStart);
+        router.post("/api/v1/traps/listener/stop").handler(trapHandler::handleListenerStop);
+        router.put("/api/v1/traps/listener/config").handler(trapHandler::handleListenerConfig);
+
+        // Trap Viewer
+        router.get("/api/v1/traps").handler(trapHandler::handleListTraps);
+        router.get("/api/v1/traps/:id").handler(trapHandler::handleGetTrap);
+        router.delete("/api/v1/traps").handler(trapHandler::handleClearTraps);
+
+        // Trap Profiles
+        router.post("/api/v1/trap-profiles").handler(trapHandler::handleSaveProfile);
+        router.get("/api/v1/trap-profiles").handler(trapHandler::handleListProfiles);
+        router.put("/api/v1/trap-profiles/:id").handler(trapHandler::handleSaveProfile);
+        router.delete("/api/v1/trap-profiles/:id").handler(trapHandler::handleDeleteProfile);
+
+        // Trap Forward Targets
+        router.post("/api/v1/trap-forward-targets").handler(trapHandler::handleSaveForwardTarget);
+        router.get("/api/v1/trap-forward-targets").handler(trapHandler::handleListForwardTargets);
+        router.put("/api/v1/trap-forward-targets/:id").handler(trapHandler::handleSaveForwardTarget);
+        router.delete("/api/v1/trap-forward-targets/:id").handler(trapHandler::handleDeleteForwardTarget);
+
         // 5. Start HTTP & WebSocket Server
         vertx.createHttpServer()
-            .webSocketHandler(pollingWsHandler::handle)
+            .webSocketHandler(ws -> {
+                String path = ws.path();
+                if ("/ws/polling".equals(path) || "/api/v1/ws/polling".equals(path)) {
+                    pollingWsHandler.handle(ws);
+                } else if ("/ws/traps".equals(path) || "/api/v1/ws/traps".equals(path)) {
+                    trapWsHandler.handle(ws);
+                } else {
+                    log.warn("Rejected WebSocket connection on unknown path: {}", path);
+                    ws.reject(404);
+                }
+            })
             .requestHandler(router)
             .listen(port)
             .onSuccess(server -> {
-                log.info("HTTP & WebSocket Gateway listening on port {} (/ws/polling ready)", server.actualPort());
+                log.info("HTTP & WebSocket Gateway listening on port {} (/ws/polling, /ws/traps ready)", server.actualPort());
                 startPromise.complete();
             })
             .onFailure(err -> {

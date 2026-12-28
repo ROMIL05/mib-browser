@@ -94,7 +94,11 @@ public class ConfigVerticle extends AbstractVerticle {
         try {
             DeviceProfile profile = body.mapTo(DeviceProfile.class);
             profileService.saveProfile(profile)
-                .onSuccess(saved -> message.reply(JsonObject.mapFrom(saved.toMasked())))
+                .onSuccess(saved -> {
+                    vertx.eventBus().publish(EventBusAddresses.CONFIG_TARGET_CHANGED, new JsonObject()
+                        .put("action", "SAVE").put("id", saved.getId()));
+                    message.reply(JsonObject.mapFrom(saved.toMasked()));
+                })
                 .onFailure(err -> message.fail(500, err.getMessage()));
         } catch (Exception e) {
             message.fail(400, "Invalid profile payload: " + e.getMessage());
@@ -136,6 +140,8 @@ public class ConfigVerticle extends AbstractVerticle {
         profileService.deleteProfile(id)
             .onSuccess(deleted -> {
                 if (Boolean.TRUE.equals(deleted)) {
+                    vertx.eventBus().publish(EventBusAddresses.CONFIG_TARGET_CHANGED, new JsonObject()
+                        .put("action", "DELETE").put("id", id));
                     message.reply(new JsonObject().put("success", true).put("deletedId", id));
                 } else {
                     message.fail(404, "Profile not found with id: " + id);

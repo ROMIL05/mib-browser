@@ -1,15 +1,18 @@
 package cli
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
+	"sync"
 	"time"
 
 	"snmp-engine/internal/controller"
 	"snmp-engine/internal/domain/model"
 	"snmp-engine/internal/service/mib"
 	"snmp-engine/internal/service/snmp"
+	"snmp-engine/internal/service/trap"
 )
 
 // EngineVersion defines the current engine release
@@ -17,10 +20,11 @@ const EngineVersion = "1.0.0"
 
 // Handler manages standard I/O streams and delegates parsed requests to controllers.
 type Handler struct {
-	in         io.Reader
-	out        io.Writer
-	err        io.Writer
-	controller *controller.SnmpController
+	in           io.Reader
+	out          io.Writer
+	err          io.Writer
+	controller   *controller.SnmpController
+	trapListener *trap.ListenerService
 }
 
 // NewHandler constructs an initialized CLI I/O handler.
@@ -30,10 +34,11 @@ func NewHandler(in io.Reader, out io.Writer, err io.Writer) *Handler {
 		fmt.Fprintf(err, "Warning: failed to load embedded MIBs: %v\n", mibErr)
 	}
 	return &Handler{
-		in:         in,
-		out:        out,
-		err:        err,
-		controller: controller.NewSnmpController(snmp.NewSnmpService(), mibSvc),
+		in:           in,
+		out:          out,
+		err:          err,
+		controller:   controller.NewSnmpController(snmp.NewSnmpService(), mibSvc),
+		trapListener: trap.NewListenerService(mibSvc),
 	}
 }
 
@@ -61,6 +66,36 @@ func (h *Handler) Execute() error {
 
 	resp := h.controller.Handle(req)
 	return h.writeResponse(resp)
+}
+
+// ListenTraps runs the persistent UDP trap/inform daemon and writes NDJSON frames to stdout.
+func (h *Handler) ListenTraps(ctx context.Context, addr string) error {
+	var mu sync.Mutex
+	encoder := json.NewEncoder(h.out)
+	encoder.SetEscapeHTML(false)
+
+	writeJSON := func(v any) {
+		mu.Lock()
+		defer mu.Unlock()
+		_ = encoder.Encode(v)
+	}
+
+	readyCh := make(chan string, 1)
+	go func() {
+		if boundAddr, ok := <-readyCh; ok {
+			writeJSON(map[string]any{
+				"streamType": "LISTENER_READY",
+				"address":    boundAddr,
+				"timestamp":  time.Now().UnixMilli(),
+			})
+		}
+	}()
+
+	err := h.trapListener.Listen(ctx, addr, readyCh, func(event model.TrapEvent) {
+		writeJSON(event)
+	})
+	close(readyCh)
+	return err
 }
 
 func (h *Handler) writeResponse(resp model.ResponseEnvelope) error {

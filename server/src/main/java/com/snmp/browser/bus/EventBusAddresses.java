@@ -21,6 +21,7 @@ public final class EventBusAddresses {
     public static final String CONFIG_TARGET_LIST = "snmp.config.target.list";
     public static final String CONFIG_TARGET_DELETE = "snmp.config.target.delete";
     public static final String CONFIG_TARGET_TEST = "snmp.config.target.test";
+    public static final String CONFIG_TARGET_CHANGED = "snmp.config.target.changed";
 
     // MIB Operations & Resolution
     public static final String MIB_SEARCH = "snmp.mib.search";
@@ -43,4 +44,17 @@ public final class EventBusAddresses {
     // SNMP Traps & Informs
     public static final String TRAP_INCOMING_STREAM = "snmp.trap.incoming.stream";
     public static final String TRAP_FORWARD = "snmp.trap.forward";
+    public static final String TRAP_LIST = "snmp.trap.list";
+    public static final String TRAP_GET = "snmp.trap.get";
+    public static final String TRAP_CLEAR = "snmp.trap.clear";
+    public static final String TRAP_LISTENER_STATUS = "snmp.trap.listener.status";
+    public static final String TRAP_LISTENER_START = "snmp.trap.listener.start";
+    public static final String TRAP_LISTENER_STOP = "snmp.trap.listener.stop";
+    public static final String TRAP_LISTENER_CONFIG = "snmp.trap.listener.config";
+    public static final String TRAP_PROFILE_SAVE = "snmp.trap.profile.save";
+    public static final String TRAP_PROFILE_LIST = "snmp.trap.profile.list";
+    public static final String TRAP_PROFILE_DELETE = "snmp.trap.profile.delete";
+    public static final String TRAP_FORWARD_TARGET_SAVE = "snmp.trap.forward.target.save";
+    public static final String TRAP_FORWARD_TARGET_LIST = "snmp.trap.forward.target.list";
+    public static final String TRAP_FORWARD_TARGET_DELETE = "snmp.trap.forward.target.delete";
 }

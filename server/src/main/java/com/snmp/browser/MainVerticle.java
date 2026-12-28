@@ -6,6 +6,7 @@ import com.snmp.browser.verticle.http.HttpServerVerticle;
 import com.snmp.browser.verticle.mib.MibVerticle;
 import com.snmp.browser.verticle.polling.PollingVerticle;
 import com.snmp.browser.verticle.scanner.ScannerVerticle;
+import com.snmp.browser.verticle.trap.TrapEngineVerticle;
 import io.vertx.core.AbstractVerticle;
 import io.vertx.core.DeploymentOptions;
 import io.vertx.core.Promise;
@@ -21,14 +22,12 @@ public class MainVerticle extends AbstractVerticle
     {
         log.info("Starting SNMP MIB Browser Reactive Server...");
 
-        // 1. Worker Verticle: Go Process Executor (Dedicated Worker Thread Pool)
         DeploymentOptions executorOptions = new DeploymentOptions()
                 .setWorker(true)
                 .setWorkerPoolSize(10)
                 .setWorkerPoolName("snmp-go-worker-pool")
                 .setConfig(config());
 
-        // 2. Standard Verticles: ConfigVerticle & HttpServerVerticle
         DeploymentOptions standardOptions = new DeploymentOptions()
                 .setConfig(config());
 
@@ -51,6 +50,10 @@ public class MainVerticle extends AbstractVerticle
                 })
                 .compose(id -> {
                     log.info("PollingVerticle deployed [{}]", id);
+                    return vertx.deployVerticle(TrapEngineVerticle.class.getName(), standardOptions);
+                })
+                .compose(id -> {
+                    log.info("TrapEngineVerticle deployed [{}]", id);
                     return vertx.deployVerticle(HttpServerVerticle.class.getName(), standardOptions);
                 })
                 .onSuccess(id -> {

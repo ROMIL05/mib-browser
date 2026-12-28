@@ -412,6 +412,11 @@ func normalizeOids(oids []string) []string {
 	return out
 }
 
+// MapVariables converts raw gosnmp PDUs into structured SnmpMetric values.
+func MapVariables(pdus []gosnmp.SnmpPDU) []model.SnmpMetric {
+	return mapVariables(pdus)
+}
+
 func mapVariables(pdus []gosnmp.SnmpPDU) []model.SnmpMetric {
 	metrics := make([]model.SnmpMetric, 0, len(pdus))
 	for _, pdu := range pdus {
