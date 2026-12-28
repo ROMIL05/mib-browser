@@ -243,28 +243,27 @@ public class TableAndScannerIntegrationTest {
                     .compose(errRes -> {
                         assertEquals(400, errRes.getInteger("_httpStatus"));
 
-                        // 2. Two identical async scans fired back-to-back share a single RUNNING job
+                        // 2. Two identical sync scans fired back-to-back share a single in-flight job
                         // Also verify unknown client field 'concurrency' is cleanly ignored by Vert.x
-                        JsonObject asyncPing = new JsonObject()
+                        JsonObject dedupPing = new JsonObject()
                             .put("ipRange", "127.0.0.1-127.0.0.8")
                             .put("port", mockAgent.getPort())
                             .put("version", "v2c")
                             .put("community", "campus-ro")
                             .put("concurrency", 4)
                             .put("reachableOnly", true)
-                            .put("timeoutMs", 400)
-                            .put("async", true);
+                            .put("timeoutMs", 400);
 
                         return CompositeFuture.all(
-                            requestJson(client, HttpMethod.POST, testPort, "/api/v1/scanner/ping", asyncPing),
-                            requestJson(client, HttpMethod.POST, testPort, "/api/v1/scanner/ping", asyncPing)
+                            requestJson(client, HttpMethod.POST, testPort, "/api/v1/scanner/ping", dedupPing),
+                            requestJson(client, HttpMethod.POST, testPort, "/api/v1/scanner/ping", dedupPing)
                         );
                     })
                     .compose(cf -> {
                         JsonObject first = cf.resultAt(0);
                         JsonObject second = cf.resultAt(1);
-                        assertEquals(202, first.getInteger("_httpStatus"));
-                        assertEquals(202, second.getInteger("_httpStatus"));
+                        assertEquals(200, first.getInteger("_httpStatus"));
+                        assertEquals(200, second.getInteger("_httpStatus"));
 
                         String idA = first.getJsonObject("_body").getString("jobId");
                         String idB = second.getJsonObject("_body").getString("jobId");
@@ -289,8 +288,7 @@ public class TableAndScannerIntegrationTest {
                                 .put("version", "v2c")
                                 .put("community", "campus-ro")
                                 .put("timeoutMs", 700)
-                                .put("retries", 0)
-                                .put("async", false);
+                                .put("retries", 0);
 
                             Future<JsonObject> f1 = requestJson(client, HttpMethod.POST, testPort, "/api/v1/scanner/ping", slowPing);
                             Promise<JsonObject> delayedPromise = Promise.promise();

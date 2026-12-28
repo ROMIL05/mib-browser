@@ -24,7 +24,6 @@ public class ScannerRequest {
     private Integer timeoutMs;
     private Integer retries;
     private Boolean reachableOnly;
-    private Boolean async;
 
     public ScannerRequest() {}
 
@@ -60,7 +59,4 @@ public class ScannerRequest {
 
     public Boolean getReachableOnly() { return reachableOnly; }
     public void setReachableOnly(Boolean reachableOnly) { this.reachableOnly = reachableOnly; }
-
-    public Boolean getAsync() { return async; }
-    public void setAsync(Boolean async) { this.async = async; }
 }

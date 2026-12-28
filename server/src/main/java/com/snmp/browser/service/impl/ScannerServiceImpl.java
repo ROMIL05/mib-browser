@@ -199,31 +199,20 @@ public class ScannerServiceImpl implements ScannerService {
         Supplier<Future<JsonObject>> engineRunner
     ) {
         final long callerStartMs = System.currentTimeMillis();
-        boolean isAsync = Boolean.TRUE.equals(request.getAsync());
 
-        // Check if an identical scan is already RUNNING
+        // Check if an identical scan is already RUNNING (sync in-flight deduplication)
         InFlightExecution existing = inFlightJobs.get(signature);
         if (existing != null && !existing.future.isComplete()) {
             log.info("In-flight deduplication hit for {} [{}] (joining active job [{}])",
                 jobType, request.getIpRange(), existing.jobId);
-            if (isAsync) {
-                JsonObject snap = jobStore.get(existing.jobId);
-                JsonObject reply = snap != null
-                    ? snap.copy()
-                    : new JsonObject().put("jobId", existing.jobId).put("status", "RUNNING");
-                return Future.succeededFuture(reply
-                    .put("async", true)
-                    .put("deduplicated", true)
-                    .put("executionTimeMs", System.currentTimeMillis() - callerStartMs));
-            }
             return existing.future.map(res -> res.copy()
                 .put("deduplicated", true)
                 .put("executionTimeMs", System.currentTimeMillis() - callerStartMs));
         }
 
         String jobId = idPrefix + UUID.randomUUID();
-        log.info("Starting {} [{}] ipRange={} async={} dynamicPlan={}",
-            jobType, jobId, request.getIpRange().trim(), isAsync, plan.toJson());
+        log.info("Starting {} [{}] ipRange={} dynamicPlan={}",
+            jobType, jobId, request.getIpRange().trim(), plan.toJson());
         JsonObject initialJob = new JsonObject()
             .put("jobId", jobId)
             .put("type", jobType)
@@ -248,12 +237,6 @@ public class ScannerServiceImpl implements ScannerService {
             }
         });
 
-        if (isAsync) {
-            return Future.succeededFuture(initialJob.copy()
-                .put("async", true)
-                .put("deduplicated", false)
-                .put("executionTimeMs", System.currentTimeMillis() - callerStartMs));
-        }
         return sharedPromise.future().map(res -> res.copy()
             .put("deduplicated", false)
             .put("executionTimeMs", System.currentTimeMillis() - callerStartMs));

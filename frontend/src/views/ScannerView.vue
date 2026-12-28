@@ -19,7 +19,6 @@ const community = ref('public')
 const oidsText = ref('1.3.6.1.2.1.1.1.0, 1.3.6.1.2.1.1.5.0')
 const communitiesText = ref('public, private, monitor')
 const reachableOnly = ref(false)
-const asyncMode = ref(false)
 
 const running = ref(false)
 const activeJob = ref<ScanJobDetail | null>(null)
@@ -54,8 +53,7 @@ async function runScan(): Promise<void> {
     const common = {
       ipRange: ipRange.value.trim(),
       port: Number(port.value) || 161,
-      version: version.value,
-      async: asyncMode.value
+      version: version.value
     }
 
     let res: ScanJobDetail
@@ -177,10 +175,6 @@ onMounted(loadJobs)
           <label v-if="mode !== 'credentials'" class="checkbox-row">
             <input v-model="reachableOnly" type="checkbox" />
             <span>Reachable hosts only</span>
-          </label>
-          <label class="checkbox-row">
-            <input v-model="asyncMode" type="checkbox" />
-            <span>Run asynchronously (HTTP 202)</span>
           </label>
           <button class="btn btn-primary" type="button" :disabled="running" @click="runScan">
             <Play :size="14" />

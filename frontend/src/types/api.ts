@@ -165,7 +165,6 @@ export interface ScannerRequest {
   timeoutMs?: number
   retries?: number
   reachableOnly?: boolean
-  async?: boolean
 }
 
 export interface ScanJobSummary {
@@ -185,7 +184,6 @@ export interface ScanJobSummary {
 }
 
 export interface ScanJobDetail extends ScanJobSummary {
-  async?: boolean
   deduplicated?: boolean
   executionTimeMs?: number
   dynamicPlan?: Record<string, unknown>

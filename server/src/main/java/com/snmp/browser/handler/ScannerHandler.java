@@ -24,8 +24,7 @@ public class ScannerHandler {
             return;
         }
         JsonObject payload = body.copy().put("pingMode", false);
-        int status = Boolean.TRUE.equals(body.getBoolean("async")) ? 202 : 200;
-        dispatch(ctx, EventBusAddresses.SCANNER_START, payload, status);
+        dispatch(ctx, EventBusAddresses.SCANNER_START, payload, 200);
     }
 
     public void handlePingRange(RoutingContext ctx) {
@@ -35,8 +34,7 @@ public class ScannerHandler {
             return;
         }
         JsonObject payload = body.copy().put("pingMode", true);
-        int status = Boolean.TRUE.equals(body.getBoolean("async")) ? 202 : 200;
-        dispatch(ctx, EventBusAddresses.SCANNER_START, payload, status);
+        dispatch(ctx, EventBusAddresses.SCANNER_START, payload, 200);
     }
 
     public void handleCheckCredentials(RoutingContext ctx) {
@@ -45,8 +43,7 @@ public class ScannerHandler {
             sendError(ctx, 400, "Request body must be a valid JSON object");
             return;
         }
-        int status = Boolean.TRUE.equals(body.getBoolean("async")) ? 202 : 200;
-        dispatch(ctx, EventBusAddresses.SCANNER_CREDENTIALS, body, status);
+        dispatch(ctx, EventBusAddresses.SCANNER_CREDENTIALS, body, 200);
     }
 
     public void handleJobStatus(RoutingContext ctx) {
