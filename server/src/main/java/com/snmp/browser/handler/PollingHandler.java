@@ -6,9 +6,6 @@ import io.vertx.core.eventbus.ReplyException;
 import io.vertx.core.json.JsonObject;
 import io.vertx.ext.web.RoutingContext;
 
-/**
- * HTTP REST Handler for managing live SNMP graphing polling sessions (/api/v1/polling/*).
- */
 public class PollingHandler {
 
     private final Vertx vertx;

@@ -10,9 +10,6 @@ import io.vertx.ext.web.RoutingContext;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
-/**
- * HTTP Controller / Handler for MIB File Manager & MIB Explorer endpoints (/api/v1/mib/*).
- */
 public class MibHandler {
 
     private final Vertx vertx;
