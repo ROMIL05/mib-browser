@@ -119,7 +119,9 @@ public class DatabaseConfig {
             .setConnectTimeout(3000);
 
         PoolOptions poolOptions = new PoolOptions()
-            .setMaxSize(pgConfig.getInteger("maxSize", 5));
+            .setMaxSize(pgConfig.getInteger("maxSize", 5))
+            .setShared(true)
+            .setName("mibrowser-pg-pool");
 
         return Pool.pool(vertx, connectOptions, poolOptions);
     }
