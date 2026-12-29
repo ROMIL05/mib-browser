@@ -2,6 +2,7 @@ package com.snmp.browser.handler;
 
 import com.snmp.browser.bus.EventBusAddresses;
 import io.vertx.core.Vertx;
+import io.vertx.core.eventbus.ReplyException;
 import io.vertx.core.json.JsonObject;
 import io.vertx.ext.web.RoutingContext;
 
@@ -54,8 +55,7 @@ public class ConnectionHandler {
                     .putHeader("Content-Type", "application/json")
                     .end(ar.result().body().encode());
             } else {
-                int status = ar.cause().getMessage().contains("not found") ? 404 : 500;
-                sendError(ctx, status, ar.cause().getMessage());
+                sendError(ctx, failureStatus(ar.cause()), ar.cause().getMessage());
             }
         });
     }
@@ -91,8 +91,7 @@ public class ConnectionHandler {
                     .putHeader("Content-Type", "application/json")
                     .end(ar.result().body().encode());
             } else {
-                int status = ar.cause().getMessage().contains("not found") ? 404 : 500;
-                sendError(ctx, status, ar.cause().getMessage());
+                sendError(ctx, failureStatus(ar.cause()), ar.cause().getMessage());
             }
         });
     }
@@ -107,8 +106,7 @@ public class ConnectionHandler {
                     .putHeader("Content-Type", "application/json")
                     .end(ar.result().body().encode());
             } else {
-                int status = ar.cause().getMessage().contains("not found") ? 404 : 500;
-                sendError(ctx, status, ar.cause().getMessage());
+                sendError(ctx, failureStatus(ar.cause()), ar.cause().getMessage());
             }
         });
     }
@@ -129,6 +127,13 @@ public class ConnectionHandler {
                 sendError(ctx, 500, ar.cause().getMessage());
             }
         });
+    }
+
+    private int failureStatus(Throwable cause) {
+        if (cause instanceof ReplyException replyEx && replyEx.failureCode() >= 400 && replyEx.failureCode() < 600) {
+            return replyEx.failureCode();
+        }
+        return cause != null && cause.getMessage() != null && cause.getMessage().contains("not found") ? 404 : 500;
     }
 
     private void sendError(RoutingContext ctx, int statusCode, String message) {

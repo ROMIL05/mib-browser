@@ -21,9 +21,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Reactive PostgreSQL implementation of TrapRepository.
- */
 public class PostgresTrapRepository implements TrapRepository {
 
     private static final Logger log = LoggerFactory.getLogger(PostgresTrapRepository.class);
@@ -31,37 +28,50 @@ public class PostgresTrapRepository implements TrapRepository {
 
     private final Pool pool;
 
-    private static final String UPSERT_PROFILE_SQL = """
-        INSERT INTO trap_profiles (id, name, trap_oid, severity, description, enabled, forward_target_ids, created_at, updated_at)
-        VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9)
-        ON CONFLICT (id) DO UPDATE SET
-            name = EXCLUDED.name,
-            trap_oid = EXCLUDED.trap_oid,
-            severity = EXCLUDED.severity,
-            description = EXCLUDED.description,
-            enabled = EXCLUDED.enabled,
-            forward_target_ids = EXCLUDED.forward_target_ids,
-            updated_at = EXCLUDED.updated_at;
+    private static final String INSERT_PROFILE_SQL = """
+        INSERT INTO trap_profiles (name, trap_oid, severity, description, enabled, forward_target_ids, created_at, updated_at)
+        VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8)
+        RETURNING id;
         """;
 
-    private static final String UPSERT_TARGET_SQL = """
-        INSERT INTO trap_forward_targets (id, name, type, endpoint, enabled, headers, created_at, updated_at)
-        VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8)
-        ON CONFLICT (id) DO UPDATE SET
-            name = EXCLUDED.name,
-            type = EXCLUDED.type,
-            endpoint = EXCLUDED.endpoint,
-            enabled = EXCLUDED.enabled,
-            headers = EXCLUDED.headers,
-            updated_at = EXCLUDED.updated_at;
+    private static final String UPDATE_PROFILE_SQL = """
+        UPDATE trap_profiles SET
+            name = $2,
+            trap_oid = $3,
+            severity = $4,
+            description = $5,
+            enabled = $6,
+            forward_target_ids = $7::jsonb,
+            updated_at = $8
+        WHERE id = $1
+        RETURNING id;
+        """;
+
+    private static final String INSERT_TARGET_SQL = """
+        INSERT INTO trap_forward_targets (name, type, endpoint, enabled, headers, created_at, updated_at)
+        VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7)
+        RETURNING id;
+        """;
+
+    private static final String UPDATE_TARGET_SQL = """
+        UPDATE trap_forward_targets SET
+            name = $2,
+            type = $3,
+            endpoint = $4,
+            enabled = $5,
+            headers = $6::jsonb,
+            updated_at = $7
+        WHERE id = $1
+        RETURNING id;
         """;
 
     private static final String INSERT_TRAP_SQL = """
         INSERT INTO received_traps (
-            id, received_at, source_ip, device_id, device_name, version, is_inform,
+            received_at, source_ip, device_id, device_name, version, is_inform,
             enterprise, generic_trap, specific_trap, trap_oid, trap_name, severity,
             matched_profile_id, matched_profile_name, variables, forwarded_count
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16::jsonb, $17);
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15::jsonb, $16)
+        RETURNING id;
         """;
 
     public PostgresTrapRepository(Pool pool) {
@@ -76,15 +86,29 @@ public class PostgresTrapRepository implements TrapRepository {
     @Override
     public Future<TrapProfile> saveProfile(TrapProfile p) {
         String fwdJson = toJsonOrNull(p.getForwardTargetIds());
+        OffsetDateTime now = Instant.now().atOffset(ZoneOffset.UTC);
+        if (p.getId() == null) {
+            Tuple args = Tuple.of(
+                p.getName(), p.getTrapOid(), p.getSeverity(),
+                p.getDescription(), p.isEnabled(), fwdJson,
+                p.getCreatedAt().atOffset(ZoneOffset.UTC), now
+            );
+            return pool.preparedQuery(INSERT_PROFILE_SQL).execute(args)
+                .map(rows -> {
+                    if (rows.size() > 0) {
+                        p.setId(rows.iterator().next().getLong("id"));
+                    }
+                    log.debug("Inserted trap profile id={} trapOid={}", p.getId(), p.getTrapOid());
+                    return p;
+                });
+        }
         Tuple args = Tuple.of(
             p.getId(), p.getName(), p.getTrapOid(), p.getSeverity(),
-            p.getDescription(), p.isEnabled(), fwdJson,
-            p.getCreatedAt().atOffset(ZoneOffset.UTC),
-            Instant.now().atOffset(ZoneOffset.UTC)
+            p.getDescription(), p.isEnabled(), fwdJson, now
         );
-        return pool.preparedQuery(UPSERT_PROFILE_SQL).execute(args)
-            .map(r -> {
-                log.debug("Persisted trap profile id={} trapOid={}", p.getId(), p.getTrapOid());
+        return pool.preparedQuery(UPDATE_PROFILE_SQL).execute(args)
+            .map(rows -> {
+                log.debug("Updated trap profile id={} trapOid={}", p.getId(), p.getTrapOid());
                 return p;
             });
     }
@@ -96,7 +120,7 @@ public class PostgresTrapRepository implements TrapRepository {
                 List<TrapProfile> list = new ArrayList<>();
                 for (Row r : rows) {
                     TrapProfile p = new TrapProfile();
-                    p.setId(r.getString("id"));
+                    p.setId(r.getLong("id"));
                     p.setName(r.getString("name"));
                     p.setTrapOid(r.getString("trap_oid"));
                     p.setSeverity(r.getString("severity"));
@@ -105,7 +129,7 @@ public class PostgresTrapRepository implements TrapRepository {
                     Object fwd = r.getValue("forward_target_ids");
                     if (fwd != null) {
                         try {
-                            p.setForwardTargetIds(mapper.readValue(fwd.toString(), new TypeReference<>() {}));
+                            p.setForwardTargetIds(mapper.readValue(fwd.toString(), new TypeReference<List<Long>>() {}));
                         } catch (Exception ignored) {}
                     }
                     p.setCreatedAt(toInstant(r.getOffsetDateTime("created_at")));
@@ -117,7 +141,7 @@ public class PostgresTrapRepository implements TrapRepository {
     }
 
     @Override
-    public Future<Boolean> deleteProfile(String id) {
+    public Future<Boolean> deleteProfile(Long id) {
         return pool.preparedQuery("DELETE FROM trap_profiles WHERE id = $1").execute(Tuple.of(id))
             .map(rows -> rows.rowCount() > 0);
     }
@@ -125,15 +149,29 @@ public class PostgresTrapRepository implements TrapRepository {
     @Override
     public Future<TrapForwardTarget> saveForwardTarget(TrapForwardTarget t) {
         String headersJson = toJsonOrNull(t.getHeaders());
+        OffsetDateTime now = Instant.now().atOffset(ZoneOffset.UTC);
+        if (t.getId() == null) {
+            Tuple args = Tuple.of(
+                t.getName(), t.getType(), t.getEndpoint(),
+                t.isEnabled(), headersJson,
+                t.getCreatedAt().atOffset(ZoneOffset.UTC), now
+            );
+            return pool.preparedQuery(INSERT_TARGET_SQL).execute(args)
+                .map(rows -> {
+                    if (rows.size() > 0) {
+                        t.setId(rows.iterator().next().getLong("id"));
+                    }
+                    log.debug("Inserted trap forward target id={} type={}", t.getId(), t.getType());
+                    return t;
+                });
+        }
         Tuple args = Tuple.of(
             t.getId(), t.getName(), t.getType(), t.getEndpoint(),
-            t.isEnabled(), headersJson,
-            t.getCreatedAt().atOffset(ZoneOffset.UTC),
-            Instant.now().atOffset(ZoneOffset.UTC)
+            t.isEnabled(), headersJson, now
         );
-        return pool.preparedQuery(UPSERT_TARGET_SQL).execute(args)
-            .map(r -> {
-                log.debug("Persisted trap forward target id={} type={}", t.getId(), t.getType());
+        return pool.preparedQuery(UPDATE_TARGET_SQL).execute(args)
+            .map(rows -> {
+                log.debug("Updated trap forward target id={} type={}", t.getId(), t.getType());
                 return t;
             });
     }
@@ -145,7 +183,7 @@ public class PostgresTrapRepository implements TrapRepository {
                 List<TrapForwardTarget> list = new ArrayList<>();
                 for (Row r : rows) {
                     TrapForwardTarget t = new TrapForwardTarget();
-                    t.setId(r.getString("id"));
+                    t.setId(r.getLong("id"));
                     t.setName(r.getString("name"));
                     t.setType(r.getString("type"));
                     t.setEndpoint(r.getString("endpoint"));
@@ -165,7 +203,7 @@ public class PostgresTrapRepository implements TrapRepository {
     }
 
     @Override
-    public Future<Boolean> deleteForwardTarget(String id) {
+    public Future<Boolean> deleteForwardTarget(Long id) {
         return pool.preparedQuery("DELETE FROM trap_forward_targets WHERE id = $1").execute(Tuple.of(id))
             .map(rows -> rows.rowCount() > 0);
     }
@@ -174,10 +212,9 @@ public class PostgresTrapRepository implements TrapRepository {
     public Future<ReceivedTrap> saveTrap(ReceivedTrap t) {
         String varsJson = toJsonOrNull(t.getVariables());
         Tuple args = Tuple.tuple()
-            .addString(t.getId())
             .addOffsetDateTime(t.getReceivedAt().atOffset(ZoneOffset.UTC))
             .addString(t.getSourceIp())
-            .addString(t.getDeviceId())
+            .addLong(t.getDeviceId())
             .addString(t.getDeviceName())
             .addString(t.getVersion())
             .addBoolean(t.isInform())
@@ -187,15 +224,20 @@ public class PostgresTrapRepository implements TrapRepository {
             .addString(t.getTrapOid())
             .addString(t.getTrapName())
             .addString(t.getSeverity())
-            .addString(t.getMatchedProfileId())
+            .addLong(t.getMatchedProfileId())
             .addString(t.getMatchedProfileName())
             .addString(varsJson)
             .addInteger(t.getForwardedCount());
-        return pool.preparedQuery(INSERT_TRAP_SQL).execute(args).map(r -> t);
+        return pool.preparedQuery(INSERT_TRAP_SQL).execute(args).map(rows -> {
+            if (rows.size() > 0) {
+                t.setId(rows.iterator().next().getLong("id"));
+            }
+            return t;
+        });
     }
 
     @Override
-    public Future<Void> updateTrapForwardedCount(String trapId, int forwardedCount) {
+    public Future<Void> updateTrapForwardedCount(Long trapId, int forwardedCount) {
         return pool.preparedQuery("UPDATE received_traps SET forwarded_count = $1 WHERE id = $2")
             .execute(Tuple.of(forwardedCount, trapId))
             .mapEmpty();
@@ -248,7 +290,7 @@ public class PostgresTrapRepository implements TrapRepository {
     }
 
     @Override
-    public Future<ReceivedTrap> findTrapById(String id) {
+    public Future<ReceivedTrap> findTrapById(Long id) {
         return pool.preparedQuery("SELECT * FROM received_traps WHERE id = $1").execute(Tuple.of(id))
             .map(rows -> rows.size() == 0 ? null : mapTrapRow(rows.iterator().next()));
     }
@@ -265,10 +307,10 @@ public class PostgresTrapRepository implements TrapRepository {
 
     private ReceivedTrap mapTrapRow(Row r) {
         ReceivedTrap t = new ReceivedTrap();
-        t.setId(r.getString("id"));
+        t.setId(r.getLong("id"));
         t.setReceivedAt(toInstant(r.getOffsetDateTime("received_at")));
         t.setSourceIp(r.getString("source_ip"));
-        t.setDeviceId(r.getString("device_id"));
+        t.setDeviceId(r.getLong("device_id"));
         t.setDeviceName(r.getString("device_name"));
         t.setVersion(r.getString("version"));
         t.setInform(Boolean.TRUE.equals(r.getBoolean("is_inform")));
@@ -280,7 +322,7 @@ public class PostgresTrapRepository implements TrapRepository {
         t.setTrapOid(r.getString("trap_oid"));
         t.setTrapName(r.getString("trap_name"));
         t.setSeverity(r.getString("severity"));
-        t.setMatchedProfileId(r.getString("matched_profile_id"));
+        t.setMatchedProfileId(r.getLong("matched_profile_id"));
         t.setMatchedProfileName(r.getString("matched_profile_name"));
         Integer fwdCount = r.getInteger("forwarded_count");
         t.setForwardedCount(fwdCount != null ? fwdCount : 0);

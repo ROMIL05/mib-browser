@@ -34,7 +34,7 @@ public class TrapServiceImpl {
     private final TrapForwarderService forwarder;
 
     private final List<TrapProfile> profileCache = new CopyOnWriteArrayList<>();
-    private final Map<String, TrapForwardTarget> forwardTargetCache = new ConcurrentHashMap<>();
+    private final Map<Long, TrapForwardTarget> forwardTargetCache = new ConcurrentHashMap<>();
     private final Map<String, DeviceInfo> deviceCacheByHost = new ConcurrentHashMap<>();
     private volatile long lastDeviceCacheRefreshMs = 0L;
 
@@ -128,7 +128,7 @@ public class TrapServiceImpl {
             trap.setMatchedProfileId(matched.getId());
             trap.setMatchedProfileName(matched.getName());
             if (matched.getForwardTargetIds() != null) {
-                for (String tid : matched.getForwardTargetIds()) {
+                for (Long tid : matched.getForwardTargetIds()) {
                     TrapForwardTarget ft = forwardTargetCache.get(tid);
                     if (ft != null && ft.isEnabled()) {
                         targetsToForward.add(ft);
@@ -219,9 +219,9 @@ public class TrapServiceImpl {
         return repository.findAllProfiles();
     }
 
-    public Future<Boolean> deleteProfile(String id) {
-        if (id == null || id.isBlank()) {
-            return Future.failedFuture(new IllegalArgumentException("Profile id is required"));
+    public Future<Boolean> deleteProfile(Long id) {
+        if (id == null || id <= 0) {
+            return Future.failedFuture(new IllegalArgumentException("Profile id must be a valid positive integer"));
         }
         return repository.deleteProfile(id).compose(deleted -> refreshProfiles().map(deleted));
     }
@@ -252,9 +252,9 @@ public class TrapServiceImpl {
         });
     }
 
-    public Future<Boolean> deleteForwardTarget(String id) {
-        if (id == null || id.isBlank()) {
-            return Future.failedFuture(new IllegalArgumentException("Forward target id is required"));
+    public Future<Boolean> deleteForwardTarget(Long id) {
+        if (id == null || id <= 0) {
+            return Future.failedFuture(new IllegalArgumentException("Forward target id must be a valid positive integer"));
         }
         return repository.deleteForwardTarget(id).compose(deleted -> refreshForwardTargets().map(deleted));
     }
@@ -266,7 +266,7 @@ public class TrapServiceImpl {
         return repository.queryTraps(sourceIp, trapOid, severity, search, limit, offset);
     }
 
-    public Future<ReceivedTrap> findTrapById(String id) {
+    public Future<ReceivedTrap> findTrapById(Long id) {
         return repository.findTrapById(id);
     }
 
@@ -303,7 +303,7 @@ public class TrapServiceImpl {
                         JsonObject d = devices.getJsonObject(i);
                         String host = d.getString("host");
                         if (host != null && !host.isBlank()) {
-                            deviceCacheByHost.put(host.trim(), new DeviceInfo(d.getString("id"), d.getString("name")));
+                            deviceCacheByHost.put(host.trim(), new DeviceInfo(d.getLong("id"), d.getString("name")));
                         }
                     }
                 }
@@ -315,10 +315,10 @@ public class TrapServiceImpl {
     }
 
     private static final class DeviceInfo {
-        final String id;
+        final Long id;
         final String name;
 
-        DeviceInfo(String id, String name) {
+        DeviceInfo(Long id, String name) {
             this.id = id;
             this.name = name;
         }

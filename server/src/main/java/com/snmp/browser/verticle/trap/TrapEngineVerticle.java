@@ -9,6 +9,7 @@ import com.snmp.browser.repository.TrapRepository;
 import com.snmp.browser.repository.impl.PostgresTrapRepository;
 import com.snmp.browser.service.impl.TrapForwarderService;
 import com.snmp.browser.service.impl.TrapServiceImpl;
+import com.snmp.browser.util.IdParser;
 import io.vertx.core.AbstractVerticle;
 import io.vertx.core.Promise;
 import io.vertx.core.eventbus.Message;
@@ -304,7 +305,13 @@ public class TrapEngineVerticle extends AbstractVerticle {
     }
 
     private void handleGetTrap(Message<JsonObject> msg) {
-        String id = msg.body() != null ? msg.body().getString("id") : null;
+        Long id;
+        try {
+            id = IdParser.parseRequired(msg.body() != null ? msg.body().getValue("id") : null, "id");
+        } catch (IllegalArgumentException e) {
+            msg.fail(400, e.getMessage());
+            return;
+        }
         trapService.findTrapById(id).onSuccess(trap -> {
             if (trap == null) {
                 msg.fail(404, "Trap not found with id: " + id);
@@ -342,7 +349,13 @@ public class TrapEngineVerticle extends AbstractVerticle {
     }
 
     private void handleDeleteProfile(Message<JsonObject> msg) {
-        String id = msg.body() != null ? msg.body().getString("id") : null;
+        Long id;
+        try {
+            id = IdParser.parseRequired(msg.body() != null ? msg.body().getValue("id") : null, "id");
+        } catch (IllegalArgumentException e) {
+            msg.fail(400, e.getMessage());
+            return;
+        }
         trapService.deleteProfile(id).onSuccess(deleted -> {
             if (Boolean.TRUE.equals(deleted)) {
                 msg.reply(new JsonObject().put("success", true).put("deletedId", id));
@@ -374,7 +387,13 @@ public class TrapEngineVerticle extends AbstractVerticle {
     }
 
     private void handleDeleteTarget(Message<JsonObject> msg) {
-        String id = msg.body() != null ? msg.body().getString("id") : null;
+        Long id;
+        try {
+            id = IdParser.parseRequired(msg.body() != null ? msg.body().getValue("id") : null, "id");
+        } catch (IllegalArgumentException e) {
+            msg.fail(400, e.getMessage());
+            return;
+        }
         trapService.deleteForwardTarget(id).onSuccess(deleted -> {
             if (Boolean.TRUE.equals(deleted)) {
                 msg.reply(new JsonObject().put("success", true).put("deletedId", id));

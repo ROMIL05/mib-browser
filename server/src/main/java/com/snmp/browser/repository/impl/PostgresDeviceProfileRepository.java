@@ -26,19 +26,25 @@ public class PostgresDeviceProfileRepository implements DeviceProfileRepository 
     private final Pool pool;
     private final CredentialCipher cipher;
 
-    private static final String UPSERT_SQL = """
-        INSERT INTO device_profiles (id, name, host, port, version, community, v3_config, timeout_ms, retries, created_at, updated_at)
-        VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10, $11)
-        ON CONFLICT (id) DO UPDATE SET
-            name = EXCLUDED.name,
-            host = EXCLUDED.host,
-            port = EXCLUDED.port,
-            version = EXCLUDED.version,
-            community = EXCLUDED.community,
-            v3_config = EXCLUDED.v3_config,
-            timeout_ms = EXCLUDED.timeout_ms,
-            retries = EXCLUDED.retries,
-            updated_at = EXCLUDED.updated_at;
+    private static final String INSERT_SQL = """
+        INSERT INTO device_profiles (name, host, port, version, community, v3_config, timeout_ms, retries, created_at, updated_at)
+        VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10)
+        RETURNING id;
+        """;
+
+    private static final String UPDATE_SQL = """
+        UPDATE device_profiles SET
+            name = $2,
+            host = $3,
+            port = $4,
+            version = $5,
+            community = $6,
+            v3_config = $7::jsonb,
+            timeout_ms = $8,
+            retries = $9,
+            updated_at = $10
+        WHERE id = $1
+        RETURNING id;
         """;
 
     private static final String SELECT_BY_ID_SQL = "SELECT * FROM device_profiles WHERE id = $1";
@@ -74,6 +80,29 @@ public class PostgresDeviceProfileRepository implements DeviceProfileRepository 
             v3JsonStr = JsonObject.mapFrom(encV3).encode();
         }
 
+        if (profile.getId() == null) {
+            Tuple tuple = Tuple.of(
+                profile.getName(),
+                profile.getHost(),
+                profile.getPort(),
+                profile.getVersion(),
+                encComm,
+                v3JsonStr,
+                profile.getTimeoutMs(),
+                profile.getRetries(),
+                profile.getCreatedAt().atOffset(ZoneOffset.UTC),
+                profile.getUpdatedAt().atOffset(ZoneOffset.UTC)
+            );
+            return pool.preparedQuery(INSERT_SQL).execute(tuple)
+                .map(rows -> {
+                    if (rows.size() > 0) {
+                        profile.setId(rows.iterator().next().getLong("id"));
+                    }
+                    log.debug("Inserted device profile to PostgreSQL: id={}", profile.getId());
+                    return profile;
+                });
+        }
+
         Tuple tuple = Tuple.of(
             profile.getId(),
             profile.getName(),
@@ -84,19 +113,18 @@ public class PostgresDeviceProfileRepository implements DeviceProfileRepository 
             v3JsonStr,
             profile.getTimeoutMs(),
             profile.getRetries(),
-            profile.getCreatedAt().atOffset(ZoneOffset.UTC),
             profile.getUpdatedAt().atOffset(ZoneOffset.UTC)
         );
 
-        return pool.preparedQuery(UPSERT_SQL).execute(tuple)
-            .map(res -> {
-                log.debug("Persisted device profile to PostgreSQL: id={}", profile.getId());
+        return pool.preparedQuery(UPDATE_SQL).execute(tuple)
+            .map(rows -> {
+                log.debug("Updated device profile in PostgreSQL: id={}", profile.getId());
                 return profile;
             });
     }
 
     @Override
-    public Future<DeviceProfile> findById(String id) {
+    public Future<DeviceProfile> findById(Long id) {
         return pool.preparedQuery(SELECT_BY_ID_SQL).execute(Tuple.of(id))
             .map(rows -> {
                 if (rows.size() == 0) {
@@ -119,7 +147,7 @@ public class PostgresDeviceProfileRepository implements DeviceProfileRepository 
     }
 
     @Override
-    public Future<Boolean> deleteById(String id) {
+    public Future<Boolean> deleteById(Long id) {
         return pool.preparedQuery(DELETE_BY_ID_SQL).execute(Tuple.of(id))
             .map(res -> res.rowCount() > 0);
     }
@@ -130,7 +158,7 @@ public class PostgresDeviceProfileRepository implements DeviceProfileRepository 
     }
 
     private DeviceProfile mapRowToProfile(Row row) {
-        String id = row.getString("id");
+        Long id = row.getLong("id");
         String name = row.getString("name");
         String host = row.getString("host");
         int port = row.getInteger("port");

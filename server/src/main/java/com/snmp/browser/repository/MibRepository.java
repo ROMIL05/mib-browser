@@ -17,7 +17,7 @@ public interface MibRepository {
 
     Future<List<MibModule>> findAllModules();
 
-    Future<Boolean> deleteModuleById(String id);
+    Future<Boolean> deleteModuleById(Long id);
 
     Future<List<MibNode>> findChildrenByParentOid(String parentOid);
 

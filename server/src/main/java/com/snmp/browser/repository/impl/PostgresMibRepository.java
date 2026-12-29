@@ -20,9 +20,6 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Reactive PostgreSQL implementation of MibRepository using atomic transactions and batch inserts.
- */
 public class PostgresMibRepository implements MibRepository {
 
     private static final Logger log = LoggerFactory.getLogger(PostgresMibRepository.class);
@@ -31,8 +28,8 @@ public class PostgresMibRepository implements MibRepository {
     private final Pool pool;
 
     private static final String UPSERT_MODULE_SQL = """
-        INSERT INTO mib_modules (id, name, file_name, oid, description, organization, node_count, raw_content, uploaded_at)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        INSERT INTO mib_modules (name, file_name, oid, description, organization, node_count, raw_content, uploaded_at)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
         ON CONFLICT (name) DO UPDATE SET
             file_name = EXCLUDED.file_name,
             oid = EXCLUDED.oid,
@@ -75,7 +72,6 @@ public class PostgresMibRepository implements MibRepository {
     public Future<MibModule> saveModuleWithNodes(MibModule module, List<MibNode> nodes, String rawContent) {
         return pool.withTransaction(conn -> {
             Tuple modTuple = Tuple.of(
-                module.getId(),
                 module.getName(),
                 module.getFileName(),
                 module.getOid(),
@@ -89,7 +85,7 @@ public class PostgresMibRepository implements MibRepository {
             return conn.preparedQuery(UPSERT_MODULE_SQL).execute(modTuple)
                 .compose(rows -> {
                     if (rows.size() > 0) {
-                        module.setId(rows.iterator().next().getString("id"));
+                        module.setId(rows.iterator().next().getLong("id"));
                     }
                     return conn.preparedQuery("DELETE FROM mib_nodes WHERE module_name = $1")
                         .execute(Tuple.of(module.getName()));
@@ -140,7 +136,7 @@ public class PostgresMibRepository implements MibRepository {
                 List<MibModule> list = new ArrayList<>();
                 for (Row r : rows) {
                     MibModule m = new MibModule();
-                    m.setId(r.getString("id"));
+                    m.setId(r.getLong("id"));
                     m.setName(r.getString("name"));
                     m.setFileName(r.getString("file_name"));
                     m.setOid(r.getString("oid"));
@@ -157,7 +153,7 @@ public class PostgresMibRepository implements MibRepository {
     }
 
     @Override
-    public Future<Boolean> deleteModuleById(String id) {
+    public Future<Boolean> deleteModuleById(Long id) {
         return pool.withTransaction(conn ->
             conn.preparedQuery("SELECT name FROM mib_modules WHERE id = $1").execute(Tuple.of(id))
                 .compose(rows -> {

@@ -5,33 +5,28 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.UUID;
 
-/**
- * Enterprise JavaBean representing an SNMP Trap Profile (matching rule, severity, and forward targets).
- */
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class TrapProfile {
 
-    private String id;
+    private Long id;
     private String name;
     private String trapOid;
     private String severity = "INFO";
     private String description;
     private boolean enabled = true;
-    private List<String> forwardTargetIds;
+    private List<Long> forwardTargetIds;
     private Instant createdAt;
     private Instant updatedAt;
 
     public TrapProfile() {
-        this.id = UUID.randomUUID().toString();
         this.createdAt = Instant.now();
         this.updatedAt = Instant.now();
     }
 
-    public String getId() { return id; }
-    public void setId(String id) { this.id = id; }
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
 
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
@@ -48,8 +43,8 @@ public class TrapProfile {
     public boolean isEnabled() { return enabled; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
 
-    public List<String> getForwardTargetIds() { return forwardTargetIds; }
-    public void setForwardTargetIds(List<String> forwardTargetIds) { this.forwardTargetIds = forwardTargetIds; }
+    public List<Long> getForwardTargetIds() { return forwardTargetIds; }
+    public void setForwardTargetIds(List<Long> forwardTargetIds) { this.forwardTargetIds = forwardTargetIds; }
 
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }

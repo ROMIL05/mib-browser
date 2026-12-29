@@ -127,9 +127,9 @@ public class MibServiceImpl implements MibService {
     }
 
     @Override
-    public Future<Boolean> deleteModule(String id) {
-        if (id == null || id.isBlank()) {
-            return Future.failedFuture(new IllegalArgumentException("Module id is required"));
+    public Future<Boolean> deleteModule(Long id) {
+        if (id == null || id <= 0) {
+            return Future.failedFuture(new IllegalArgumentException("Module id must be a valid positive integer"));
         }
         return repository.deleteModuleById(id)
             .map(deleted -> {

@@ -6,6 +6,7 @@ import com.snmp.browser.repository.MibRepository;
 import com.snmp.browser.repository.impl.PostgresMibRepository;
 import com.snmp.browser.service.MibService;
 import com.snmp.browser.service.impl.MibServiceImpl;
+import com.snmp.browser.util.IdParser;
 import io.vertx.core.AbstractVerticle;
 import io.vertx.core.Promise;
 import io.vertx.core.eventbus.Message;
@@ -95,7 +96,13 @@ public class MibVerticle extends AbstractVerticle {
     }
 
     private void handleDelete(Message<JsonObject> message) {
-        String id = message.body() != null ? message.body().getString("id") : null;
+        Long id;
+        try {
+            id = IdParser.parseRequired(message.body() != null ? message.body().getValue("id") : null, "id");
+        } catch (IllegalArgumentException e) {
+            message.fail(400, e.getMessage());
+            return;
+        }
         mibService.deleteModule(id)
             .onSuccess(deleted -> {
                 if (Boolean.TRUE.equals(deleted)) {

@@ -6,18 +6,14 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.UUID;
 
-/**
- * Enterprise JavaBean representing an external SNMP Trap forwarding destination (WEBHOOK or SYSLOG).
- */
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class TrapForwardTarget {
 
     private static final String MASK = "********";
 
-    private String id;
+    private Long id;
     private String name;
     private String type; // "WEBHOOK" or "SYSLOG"
     private String endpoint; // HTTP(S) URL or "host:port"
@@ -27,7 +23,6 @@ public class TrapForwardTarget {
     private Instant updatedAt;
 
     public TrapForwardTarget() {
-        this.id = UUID.randomUUID().toString();
         this.createdAt = Instant.now();
         this.updatedAt = Instant.now();
     }
@@ -56,8 +51,8 @@ public class TrapForwardTarget {
         return copy;
     }
 
-    public String getId() { return id; }
-    public void setId(String id) { this.id = id; }
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
 
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }

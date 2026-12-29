@@ -4,16 +4,12 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 
 import java.time.Instant;
 import java.util.Objects;
-import java.util.UUID;
 
-/**
- * Entity representing an SNMP Device Connection Profile.
- */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class DeviceProfile
 {
 
-    private String id;
+    private Long id;
 
     private String name;
 
@@ -37,16 +33,15 @@ public class DeviceProfile
 
     public DeviceProfile()
     {
-        this.id = UUID.randomUUID().toString();
         this.createdAt = Instant.now();
         this.updatedAt = Instant.now();
     }
 
-    public DeviceProfile(String id, String name, String host, int port, String version,
+    public DeviceProfile(Long id, String name, String host, int port, String version,
                          String community, V3Config v3, int timeoutMs, int retries,
                          Instant createdAt, Instant updatedAt)
     {
-        this.id = (id != null && !id.isBlank()) ? id : UUID.randomUUID().toString();
+        this.id = id;
         this.name = name;
         this.host = host;
         this.port = (port > 0) ? port : 161;
@@ -133,12 +128,12 @@ public class DeviceProfile
     }
 
     // Getters and Setters
-    public String getId()
+    public Long getId()
     {
         return id;
     }
 
-    public void setId(String id)
+    public void setId(Long id)
     {
         this.id = id;
     }

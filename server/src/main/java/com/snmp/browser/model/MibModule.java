@@ -3,16 +3,12 @@ package com.snmp.browser.model;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
-import java.util.UUID;
 
-/**
- * Enterprise JavaBean representing a loaded MIB Module (built-in or custom uploaded).
- */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class MibModule {
 
-    private String id;
+    private Long id;
     private String name;
     private String fileName;
     private String oid;
@@ -23,12 +19,11 @@ public class MibModule {
     private Instant uploadedAt;
 
     public MibModule() {
-        this.id = UUID.randomUUID().toString();
         this.uploadedAt = Instant.now();
     }
 
-    public String getId() { return id; }
-    public void setId(String id) { this.id = id; }
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
 
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }

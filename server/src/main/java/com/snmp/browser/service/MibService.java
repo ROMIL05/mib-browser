@@ -13,7 +13,7 @@ public interface MibService {
 
     Future<JsonObject> listModules();
 
-    Future<Boolean> deleteModule(String id);
+    Future<Boolean> deleteModule(Long id);
 
     Future<JsonObject> getTreeNodes(String parentOid);
 

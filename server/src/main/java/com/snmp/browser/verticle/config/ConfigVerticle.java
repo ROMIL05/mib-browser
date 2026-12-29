@@ -8,6 +8,7 @@ import com.snmp.browser.repository.impl.PostgresDeviceProfileRepository;
 import com.snmp.browser.security.CredentialCipher;
 import com.snmp.browser.service.DeviceProfileService;
 import com.snmp.browser.service.impl.DeviceProfileServiceImpl;
+import com.snmp.browser.util.IdParser;
 import io.vertx.core.AbstractVerticle;
 import io.vertx.core.Promise;
 import io.vertx.core.eventbus.Message;
@@ -107,7 +108,13 @@ public class ConfigVerticle extends AbstractVerticle {
 
     private void handleGet(Message<JsonObject> message) {
         JsonObject body = message.body();
-        String id = body != null ? body.getString("id") : null;
+        Long id;
+        try {
+            id = IdParser.parseRequired(body != null ? body.getValue("id") : null, "id");
+        } catch (IllegalArgumentException e) {
+            message.fail(400, e.getMessage());
+            return;
+        }
         boolean unmasked = body != null && body.getBoolean("unmasked", false);
 
         profileService.getProfile(id, unmasked)
@@ -135,7 +142,13 @@ public class ConfigVerticle extends AbstractVerticle {
 
     private void handleDelete(Message<JsonObject> message) {
         JsonObject body = message.body();
-        String id = body != null ? body.getString("id") : null;
+        Long id;
+        try {
+            id = IdParser.parseRequired(body != null ? body.getValue("id") : null, "id");
+        } catch (IllegalArgumentException e) {
+            message.fail(400, e.getMessage());
+            return;
+        }
 
         profileService.deleteProfile(id)
             .onSuccess(deleted -> {

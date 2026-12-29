@@ -6,6 +6,7 @@ import com.snmp.browser.model.RequestEnvelope;
 import com.snmp.browser.model.SnmpTarget;
 import com.snmp.browser.repository.DeviceProfileRepository;
 import com.snmp.browser.service.DeviceProfileService;
+import com.snmp.browser.util.IdParser;
 import io.vertx.core.Future;
 import io.vertx.core.Promise;
 import io.vertx.core.Vertx;
@@ -57,9 +58,9 @@ public class DeviceProfileServiceImpl implements DeviceProfileService {
     }
 
     @Override
-    public Future<DeviceProfile> getProfile(String id, boolean unmasked) {
-        if (id == null || id.isBlank()) {
-            return Future.failedFuture(new IllegalArgumentException("Profile id cannot be empty"));
+    public Future<DeviceProfile> getProfile(Long id, boolean unmasked) {
+        if (id == null || id <= 0) {
+            return Future.failedFuture(new IllegalArgumentException("Profile id must be a valid positive integer"));
         }
 
         return repository.findById(id)
@@ -84,9 +85,9 @@ public class DeviceProfileServiceImpl implements DeviceProfileService {
     }
 
     @Override
-    public Future<Boolean> deleteProfile(String id) {
-        if (id == null || id.isBlank()) {
-            return Future.failedFuture(new IllegalArgumentException("Profile id cannot be empty"));
+    public Future<Boolean> deleteProfile(Long id) {
+        if (id == null || id <= 0) {
+            return Future.failedFuture(new IllegalArgumentException("Profile id must be a valid positive integer"));
         }
         return repository.deleteById(id)
             .onSuccess(deleted -> log.info("Delete device profile id={} deleted={}", id, deleted));
@@ -98,12 +99,18 @@ public class DeviceProfileServiceImpl implements DeviceProfileService {
             return Future.failedFuture(new IllegalArgumentException("Test payload cannot be null"));
         }
 
-        String id = payload.getString("id");
+        Object rawId = payload.getValue("id");
         Future<SnmpTarget> targetFuture;
         int timeoutMs = payload.getInteger("timeoutMs", 3000);
         int retries = payload.getInteger("retries", 1);
 
-        if (id != null && !id.isBlank()) {
+        if (rawId != null && !rawId.toString().isBlank()) {
+            Long id;
+            try {
+                id = IdParser.parseRequired(rawId, "id");
+            } catch (IllegalArgumentException e) {
+                return Future.failedFuture(e);
+            }
             // Test saved profile
             targetFuture = repository.findById(id)
                 .compose(profile -> {

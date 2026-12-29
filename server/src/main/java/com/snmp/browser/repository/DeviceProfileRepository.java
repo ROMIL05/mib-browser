@@ -11,11 +11,11 @@ public interface DeviceProfileRepository {
 
     Future<DeviceProfile> save(DeviceProfile profile);
 
-    Future<DeviceProfile> findById(String id);
+    Future<DeviceProfile> findById(Long id);
 
     Future<List<DeviceProfile>> findAll();
 
-    Future<Boolean> deleteById(String id);
+    Future<Boolean> deleteById(Long id);
 
     Future<Void> close();
 }
