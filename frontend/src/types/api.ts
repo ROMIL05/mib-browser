@@ -20,7 +20,7 @@ export interface SnmpTarget {
 }
 
 export interface DeviceProfile {
-  id: string
+  id: number
   name: string
   host: string
   port: number
@@ -68,7 +68,7 @@ export interface SetVariable {
 }
 
 export interface SnmpQueryRequest {
-  profileId?: string
+  profileId?: number | string
   target?: SnmpTarget
   oids?: string[]
   nonRepeaters?: number
@@ -79,7 +79,7 @@ export interface SnmpQueryRequest {
 }
 
 export interface SnmpTableRequest {
-  profileId?: string
+  profileId?: number | string
   target?: SnmpTarget
   tableOid: string
   filters?: Record<string, string>
@@ -110,7 +110,7 @@ export interface TableData {
 }
 
 export interface MibModule {
-  id?: string
+  id?: number
   name: string
   fileName?: string
   oid?: string
@@ -155,7 +155,7 @@ export interface MibLookupResult {
 
 export interface ScannerRequest {
   ipRange: string
-  profileId?: string
+  profileId?: number | string
   target?: SnmpTarget
   port?: number
   version?: SnmpVersion
@@ -245,19 +245,19 @@ export interface TrapListenerStatus {
 }
 
 export interface TrapProfile {
-  id?: string
+  id?: number
   name: string
   trapOid: string
   severity: TrapSeverity
   description?: string
   enabled: boolean
-  forwardTargetIds?: string[]
+  forwardTargetIds?: number[]
   createdAt?: string
   updatedAt?: string
 }
 
 export interface TrapForwardTarget {
-  id?: string
+  id?: number
   name: string
   type: 'WEBHOOK' | 'SYSLOG'
   endpoint: string
@@ -268,11 +268,11 @@ export interface TrapForwardTarget {
 }
 
 export interface ReceivedTrap {
-  id: string
+  id: number
   streamType?: 'TRAP'
   receivedAt: string
   sourceIp: string
-  deviceId?: string
+  deviceId?: number
   deviceName?: string
   version: SnmpVersion
   isInform: boolean
@@ -282,7 +282,7 @@ export interface ReceivedTrap {
   trapOid?: string
   trapName?: string
   severity: TrapSeverity
-  matchedProfileId?: string
+  matchedProfileId?: number
   matchedProfileName?: string
   variables?: SnmpMetric[]
   forwardedCount: number

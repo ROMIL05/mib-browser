@@ -13,9 +13,9 @@ const appStore = useAppStore()
 const store = useConnectionsStore()
 
 const modalOpen = ref(false)
-const editingId = ref<string | null>(null)
+const editingId = ref<number | null>(null)
 const saving = ref(false)
-const testingId = ref<string | null>(null)
+const testingId = ref<number | 'adhoc' | null>(null)
 const testResult = ref<EngineEnvelope | null>(null)
 const testModalOpen = ref(false)
 

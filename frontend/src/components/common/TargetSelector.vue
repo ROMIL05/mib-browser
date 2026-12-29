@@ -5,7 +5,7 @@ import type { SnmpTarget, SnmpVersion } from '@/types/api'
 
 export interface TargetSelection {
   mode: 'profile' | 'adhoc'
-  profileId: string
+  profileId: number | string
   target: SnmpTarget
 }
 

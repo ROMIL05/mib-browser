@@ -14,19 +14,19 @@ const targets = ref<TrapForwardTarget[]>([])
 
 // Profile Modal State
 const profileModalOpen = ref(false)
-const editingProfileId = ref<string | null>(null)
+const editingProfileId = ref<number | null>(null)
 const profileForm = reactive({
   name: '',
   trapOid: '',
   severity: 'WARNING' as TrapSeverity,
   description: '',
   enabled: true,
-  forwardTargetIds: [] as string[]
+  forwardTargetIds: [] as number[]
 })
 
 // Target Modal State
 const targetModalOpen = ref(false)
-const editingTargetId = ref<string | null>(null)
+const editingTargetId = ref<number | null>(null)
 const targetForm = reactive({
   name: '',
   type: 'WEBHOOK' as 'WEBHOOK' | 'SYSLOG',

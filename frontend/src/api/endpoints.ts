@@ -26,20 +26,20 @@ export const api = {
 
   // 1. Connection Manager
   listConnections: () => apiRequest<{ profiles: DeviceProfile[]; total: number }>('/api/v1/connections'),
-  getConnection: (id: string) => apiRequest<DeviceProfile>(`/api/v1/connections/${encodeURIComponent(id)}`),
+  getConnection: (id: number | string) => apiRequest<DeviceProfile>(`/api/v1/connections/${encodeURIComponent(String(id))}`),
   createConnection: (body: Partial<DeviceProfile>) =>
     apiRequest<DeviceProfile>('/api/v1/connections', { method: 'POST', body: JSON.stringify(body) }),
-  updateConnection: (id: string, body: Partial<DeviceProfile>) =>
-    apiRequest<DeviceProfile>(`/api/v1/connections/${encodeURIComponent(id)}`, {
+  updateConnection: (id: number | string, body: Partial<DeviceProfile>) =>
+    apiRequest<DeviceProfile>(`/api/v1/connections/${encodeURIComponent(String(id))}`, {
       method: 'PUT',
       body: JSON.stringify(body)
     }),
-  deleteConnection: (id: string) =>
-    apiRequest<{ success: boolean; deletedId: string }>(`/api/v1/connections/${encodeURIComponent(id)}`, {
+  deleteConnection: (id: number | string) =>
+    apiRequest<{ success: boolean; deletedId: number }>(`/api/v1/connections/${encodeURIComponent(String(id))}`, {
       method: 'DELETE'
     }),
-  testSavedConnection: (id: string) =>
-    apiRequest<EngineEnvelope>(`/api/v1/connections/${encodeURIComponent(id)}/test`, { method: 'POST' }),
+  testSavedConnection: (id: number | string) =>
+    apiRequest<EngineEnvelope>(`/api/v1/connections/${encodeURIComponent(String(id))}/test`, { method: 'POST' }),
   testAdhocConnection: (body: Partial<DeviceProfile>) =>
     apiRequest<EngineEnvelope>('/api/v1/connections/test-adhoc', { method: 'POST', body: JSON.stringify(body) }),
 
@@ -58,8 +58,8 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ fileName, content })
     }),
-  deleteMibModule: (id: string) =>
-    apiRequest<{ success: boolean; deletedId: string }>(`/api/v1/mib/modules/${encodeURIComponent(id)}`, {
+  deleteMibModule: (id: number | string) =>
+    apiRequest<{ success: boolean; deletedId: number }>(`/api/v1/mib/modules/${encodeURIComponent(String(id))}`, {
       method: 'DELETE'
     }),
   getMibTree: (parentOid = '') =>
@@ -122,7 +122,7 @@ export const api = {
 
   // 6. Live Graphing Polling Sessions
   createPollingSession: (body: {
-    profileId?: string
+    profileId?: number | string
     target?: SnmpQueryRequest['target']
     oids: string[]
     pollIntervalMs: number
@@ -151,20 +151,20 @@ export const api = {
     offset?: number
   }) =>
     apiRequest<{ traps: ReceivedTrap[]; count: number }>(`/api/v1/traps${buildQuery(params)}`),
-  getTrap: (id: string) => apiRequest<ReceivedTrap>(`/api/v1/traps/${encodeURIComponent(id)}`),
+  getTrap: (id: number | string) => apiRequest<ReceivedTrap>(`/api/v1/traps/${encodeURIComponent(String(id))}`),
   clearTraps: () => apiRequest<{ deletedCount: number }>('/api/v1/traps', { method: 'DELETE' }),
 
   // 11. Trap Profiles
   listTrapProfiles: () => apiRequest<{ profiles: TrapProfile[]; count: number }>('/api/v1/trap-profiles'),
   createTrapProfile: (body: TrapProfile) =>
     apiRequest<TrapProfile>('/api/v1/trap-profiles', { method: 'POST', body: JSON.stringify(body) }),
-  updateTrapProfile: (id: string, body: TrapProfile) =>
-    apiRequest<TrapProfile>(`/api/v1/trap-profiles/${encodeURIComponent(id)}`, {
+  updateTrapProfile: (id: number | string, body: TrapProfile) =>
+    apiRequest<TrapProfile>(`/api/v1/trap-profiles/${encodeURIComponent(String(id))}`, {
       method: 'PUT',
       body: JSON.stringify(body)
     }),
-  deleteTrapProfile: (id: string) =>
-    apiRequest<{ success: boolean; deletedId: string }>(`/api/v1/trap-profiles/${encodeURIComponent(id)}`, {
+  deleteTrapProfile: (id: number | string) =>
+    apiRequest<{ success: boolean; deletedId: number }>(`/api/v1/trap-profiles/${encodeURIComponent(String(id))}`, {
       method: 'DELETE'
     }),
 
@@ -176,14 +176,14 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body)
     }),
-  updateForwardTarget: (id: string, body: TrapForwardTarget) =>
-    apiRequest<TrapForwardTarget>(`/api/v1/trap-forward-targets/${encodeURIComponent(id)}`, {
+  updateForwardTarget: (id: number | string, body: TrapForwardTarget) =>
+    apiRequest<TrapForwardTarget>(`/api/v1/trap-forward-targets/${encodeURIComponent(String(id))}`, {
       method: 'PUT',
       body: JSON.stringify(body)
     }),
-  deleteForwardTarget: (id: string) =>
-    apiRequest<{ success: boolean; deletedId: string }>(
-      `/api/v1/trap-forward-targets/${encodeURIComponent(id)}`,
+  deleteForwardTarget: (id: number | string) =>
+    apiRequest<{ success: boolean; deletedId: number }>(
+      `/api/v1/trap-forward-targets/${encodeURIComponent(String(id))}`,
       { method: 'DELETE' }
     )
 }
