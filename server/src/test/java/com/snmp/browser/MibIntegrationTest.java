@@ -162,7 +162,9 @@ public class MibIntegrationTest {
                         JsonObject mod = upRes.getJsonObject("_body").getJsonObject("module");
                         assertEquals("DEMO-CORP-MIB", mod.getString("name"));
                         assertTrue(mod.getInteger("nodeCount") >= 2);
-                        String modId = mod.getString("id");
+                        Long modId = mod.getLong("id");
+                        assertNotNull(modId);
+                        assertTrue(modId > 0);
 
                         // 2. Lookup custom enterprise OID with instance .0
                         return requestJson(client, HttpMethod.GET, testPort, "/api/v1/mib/lookup?oid=1.3.6.1.4.1.88888.1.0", null)

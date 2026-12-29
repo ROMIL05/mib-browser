@@ -234,7 +234,9 @@ public class TrapSuiteIntegrationTest {
              JsonObject whBody = whRes.getJsonObject("_body");
              // Secret header MUST be masked in API response
              assertEquals("********", whBody.getJsonObject("headers").getString("Authorization"));
-             String whId = whBody.getString("id");
+             Long whId = whBody.getLong("id");
+             assertNotNull(whId);
+             assertTrue(whId > 0);
 
              // 3. Create SYSLOG forward target
              int syslogPort = syslogServer.localAddress().port();
@@ -243,7 +245,7 @@ public class TrapSuiteIntegrationTest {
                  .put("type", "SYSLOG")
                  .put("endpoint", "127.0.0.1:" + syslogPort);
              return requestJson(client, HttpMethod.POST, httpPort, "/api/v1/trap-forward-targets", sl)
-                 .map(slRes -> new JsonArray().add(whId).add(slRes.getJsonObject("_body").getString("id")));
+                 .map(slRes -> new JsonArray().add(whId).add(slRes.getJsonObject("_body").getLong("id")));
          })
          .compose(targetIds -> {
              // 4. Create wildcard Trap Profile matching linkDown/linkUp (1.3.6.1.6.3.1.1.5.*)

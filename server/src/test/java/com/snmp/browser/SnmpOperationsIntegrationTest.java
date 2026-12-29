@@ -91,7 +91,9 @@ public class SnmpOperationsIntegrationTest {
                 postJson(client, testPort, "/api/v1/connections", profilePayload)
                     .compose(res -> {
                         assertEquals(201, res.getInteger("_httpStatus"));
-                        String profileId = res.getJsonObject("_body").getString("id");
+                        Long profileId = res.getJsonObject("_body").getLong("id");
+                        assertNotNull(profileId);
+                        assertTrue(profileId > 0);
                         assertNotNull(profileId);
 
                         // 2. SNMP PING using profileId
@@ -175,7 +177,7 @@ public class SnmpOperationsIntegrationTest {
                             .compose(badReqRes -> {
                                 assertEquals(400, badReqRes.getInteger("_httpStatus"));
                                 return postJson(client, testPort, "/api/v1/snmp/get", new JsonObject()
-                                    .put("profileId", "non-existent-id")
+                                    .put("profileId", "999999")
                                     .put("oids", new JsonArray(List.of("1.3.6.1.2.1.1.1.0"))));
                             });
                     })

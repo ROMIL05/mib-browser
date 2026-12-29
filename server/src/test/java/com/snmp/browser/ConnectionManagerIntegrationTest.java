@@ -90,12 +90,13 @@ public class ConnectionManagerIntegrationTest {
             vertx.eventBus().<JsonObject>request(EventBusAddresses.CONFIG_TARGET_SAVE, newProfile, testContext.succeeding(saveReply -> {
                 JsonObject saved = saveReply.body();
                 testContext.verify(() -> {
-                    assertNotNull(saved.getString("id"));
+                    assertNotNull(saved.getLong("id"));
+                    assertTrue(saved.getLong("id") > 0);
                     assertEquals("Core-Router-US-East", saved.getString("name"));
                     assertEquals("********", saved.getString("community"), "Community must be masked in save response");
                 });
 
-                String profileId = saved.getString("id");
+                Long profileId = saved.getLong("id");
 
                 // 2. Fetch Profile by ID (Masked by default)
                 vertx.eventBus().<JsonObject>request(EventBusAddresses.CONFIG_TARGET_GET, new JsonObject().put("id", profileId), testContext.succeeding(getReply -> {
@@ -191,8 +192,9 @@ public class ConnectionManagerIntegrationTest {
                     })
                     .compose(body -> {
                         JsonObject saved = new JsonObject(body.toString());
-                        String profileId = saved.getString("id");
+                        Long profileId = saved.getLong("id");
                         assertNotNull(profileId);
+                        assertTrue(profileId > 0);
                         assertEquals("********", saved.getString("community"));
 
                         // 3. POST /api/v1/connections/:id/test (Reachability probe through Go binary)

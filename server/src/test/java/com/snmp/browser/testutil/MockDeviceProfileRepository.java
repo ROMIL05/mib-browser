@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Clean In-Memory Mock Repository strictly for Unit & Integration Tests.
@@ -15,7 +16,8 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class MockDeviceProfileRepository implements DeviceProfileRepository {
 
-    private final Map<String, DeviceProfile> storage = new ConcurrentHashMap<>();
+    private final AtomicLong seq = new AtomicLong(1L);
+    private final Map<Long, DeviceProfile> storage = new ConcurrentHashMap<>();
 
     @Override
     public Future<Void> init() {
@@ -24,12 +26,15 @@ public class MockDeviceProfileRepository implements DeviceProfileRepository {
 
     @Override
     public Future<DeviceProfile> save(DeviceProfile profile) {
+        if (profile.getId() == null) {
+            profile.setId(seq.getAndIncrement());
+        }
         storage.put(profile.getId(), profile);
         return Future.succeededFuture(profile);
     }
 
     @Override
-    public Future<DeviceProfile> findById(String id) {
+    public Future<DeviceProfile> findById(Long id) {
         return Future.succeededFuture(storage.get(id));
     }
 
@@ -39,7 +44,7 @@ public class MockDeviceProfileRepository implements DeviceProfileRepository {
     }
 
     @Override
-    public Future<Boolean> deleteById(String id) {
+    public Future<Boolean> deleteById(Long id) {
         return Future.succeededFuture(storage.remove(id) != null);
     }
 

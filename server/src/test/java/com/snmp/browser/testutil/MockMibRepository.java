@@ -10,13 +10,15 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * In-memory Mock MibRepository strictly for unit and integration tests.
  */
 public class MockMibRepository implements MibRepository {
 
-    private final Map<String, MibModule> modules = new ConcurrentHashMap<>();
+    private final AtomicLong seq = new AtomicLong(1L);
+    private final Map<Long, MibModule> modules = new ConcurrentHashMap<>();
     private final Map<String, MibNode> nodes = new ConcurrentHashMap<>();
 
     @Override
@@ -29,6 +31,9 @@ public class MockMibRepository implements MibRepository {
         modules.values().removeIf(m -> m.getName().equals(module.getName()));
         nodes.values().removeIf(n -> module.getName().equals(n.getModule()));
 
+        if (module.getId() == null) {
+            module.setId(seq.getAndIncrement());
+        }
         modules.put(module.getId(), module);
         if (parsedNodes != null) {
             for (MibNode n : parsedNodes) {
@@ -44,7 +49,7 @@ public class MockMibRepository implements MibRepository {
     }
 
     @Override
-    public Future<Boolean> deleteModuleById(String id) {
+    public Future<Boolean> deleteModuleById(Long id) {
         MibModule removed = modules.remove(id);
         if (removed == null) {
             return Future.succeededFuture(false);

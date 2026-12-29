@@ -12,15 +12,20 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * In-memory TrapRepository strictly for unit and integration tests.
  */
 public class MockTrapRepository implements TrapRepository {
 
-    private final Map<String, TrapProfile> profiles = new ConcurrentHashMap<>();
-    private final Map<String, TrapForwardTarget> targets = new ConcurrentHashMap<>();
-    private final Map<String, ReceivedTrap> traps = new ConcurrentHashMap<>();
+    private final AtomicLong profileSeq = new AtomicLong(1L);
+    private final AtomicLong targetSeq = new AtomicLong(1L);
+    private final AtomicLong trapSeq = new AtomicLong(1L);
+
+    private final Map<Long, TrapProfile> profiles = new ConcurrentHashMap<>();
+    private final Map<Long, TrapForwardTarget> targets = new ConcurrentHashMap<>();
+    private final Map<Long, ReceivedTrap> traps = new ConcurrentHashMap<>();
 
     @Override
     public Future<Void> init() {
@@ -29,6 +34,9 @@ public class MockTrapRepository implements TrapRepository {
 
     @Override
     public Future<TrapProfile> saveProfile(TrapProfile profile) {
+        if (profile.getId() == null) {
+            profile.setId(profileSeq.getAndIncrement());
+        }
         profiles.put(profile.getId(), profile);
         return Future.succeededFuture(profile);
     }
@@ -41,12 +49,15 @@ public class MockTrapRepository implements TrapRepository {
     }
 
     @Override
-    public Future<Boolean> deleteProfile(String id) {
+    public Future<Boolean> deleteProfile(Long id) {
         return Future.succeededFuture(profiles.remove(id) != null);
     }
 
     @Override
     public Future<TrapForwardTarget> saveForwardTarget(TrapForwardTarget target) {
+        if (target.getId() == null) {
+            target.setId(targetSeq.getAndIncrement());
+        }
         targets.put(target.getId(), target);
         return Future.succeededFuture(target);
     }
@@ -59,18 +70,21 @@ public class MockTrapRepository implements TrapRepository {
     }
 
     @Override
-    public Future<Boolean> deleteForwardTarget(String id) {
+    public Future<Boolean> deleteForwardTarget(Long id) {
         return Future.succeededFuture(targets.remove(id) != null);
     }
 
     @Override
     public Future<ReceivedTrap> saveTrap(ReceivedTrap trap) {
+        if (trap.getId() == null) {
+            trap.setId(trapSeq.getAndIncrement());
+        }
         traps.put(trap.getId(), trap);
         return Future.succeededFuture(trap);
     }
 
     @Override
-    public Future<Void> updateTrapForwardedCount(String trapId, int forwardedCount) {
+    public Future<Void> updateTrapForwardedCount(Long trapId, int forwardedCount) {
         ReceivedTrap t = traps.get(trapId);
         if (t != null) {
             t.setForwardedCount(forwardedCount);
@@ -113,7 +127,7 @@ public class MockTrapRepository implements TrapRepository {
     }
 
     @Override
-    public Future<ReceivedTrap> findTrapById(String id) {
+    public Future<ReceivedTrap> findTrapById(Long id) {
         return Future.succeededFuture(traps.get(id));
     }
 
