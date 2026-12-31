@@ -5,10 +5,6 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 
 import java.util.List;
 
-/**
- * Enterprise JavaBean DTO for MIB Scanner, SNMP Range Ping, and Community/Credential Checker.
- * Concurrency is controlled dynamically by Vert.x and never accepted from frontend clients.
- */
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class ScannerRequest {

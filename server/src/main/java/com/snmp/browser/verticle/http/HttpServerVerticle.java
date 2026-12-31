@@ -13,6 +13,7 @@ import com.snmp.browser.verticle.ws.TrapWebSocketHandler;
 import io.vertx.core.AbstractVerticle;
 import io.vertx.core.Promise;
 import io.vertx.core.http.HttpMethod;
+import io.vertx.core.http.HttpServerOptions;
 import io.vertx.ext.web.Router;
 import io.vertx.ext.web.handler.BodyHandler;
 import io.vertx.ext.web.handler.CorsHandler;
@@ -30,13 +31,13 @@ public class HttpServerVerticle extends AbstractVerticle {
         int port = resolveHttpPort();
         Router router = Router.router(vertx);
 
-        // 1. CORS Configuration for Client SPAs
+        // CORS Configuration
         router.route().handler(CorsHandler.create()
             .addOrigin("*")
             .allowedMethods(Set.of(HttpMethod.GET, HttpMethod.POST, HttpMethod.PUT, HttpMethod.DELETE, HttpMethod.OPTIONS))
             .allowedHeaders(Set.of("Content-Type", "Authorization", "X-Requested-With")));
 
-        // 2. HTTP Access Logging (method, URI, status code, durationMs)
+        // HTTP access logging
         router.route().handler(ctx -> {
             long startMs = System.currentTimeMillis();
             String method = ctx.request().method().name();
@@ -58,7 +59,7 @@ public class HttpServerVerticle extends AbstractVerticle {
             ctx.next();
         });
 
-        // 3. Global Body Handler & Failure Handler
+        // Global body & failure handler
         router.route().handler(BodyHandler.create());
         router.route().failureHandler(ctx -> {
             Throwable failure = ctx.failure();
@@ -78,7 +79,7 @@ public class HttpServerVerticle extends AbstractVerticle {
             }
         });
 
-        // 4. Initialize Controller Handlers
+        // Initialize handlers
         HealthHandler healthHandler = new HealthHandler();
         ConnectionHandler connectionHandler = new ConnectionHandler(vertx);
         SnmpOperationHandler snmpHandler = new SnmpOperationHandler(new SnmpOperationServiceImpl(vertx));
@@ -89,7 +90,7 @@ public class HttpServerVerticle extends AbstractVerticle {
         PollingWebSocketHandler pollingWsHandler = new PollingWebSocketHandler(vertx);
         TrapWebSocketHandler trapWsHandler = new TrapWebSocketHandler(vertx);
 
-        // 4. Route Mapping
+        // Routes mapping
         router.get("/api/v1/health").handler(healthHandler);
 
         router.post("/api/v1/connections").handler(connectionHandler::handleCreate);
@@ -126,30 +127,26 @@ public class HttpServerVerticle extends AbstractVerticle {
         router.get("/api/v1/polling/sessions/:id/samples").handler(pollingHandler::handleGetSamples);
         router.delete("/api/v1/polling/sessions/:id").handler(pollingHandler::handleDeleteSession);
 
-        // Trap Listener control & config (register static routes before /api/v1/traps/:id)
         router.get("/api/v1/traps/listener/status").handler(trapHandler::handleListenerStatus);
         router.post("/api/v1/traps/listener/start").handler(trapHandler::handleListenerStart);
         router.post("/api/v1/traps/listener/stop").handler(trapHandler::handleListenerStop);
         router.put("/api/v1/traps/listener/config").handler(trapHandler::handleListenerConfig);
 
-        // Trap Viewer
         router.get("/api/v1/traps").handler(trapHandler::handleListTraps);
         router.get("/api/v1/traps/:id").handler(trapHandler::handleGetTrap);
         router.delete("/api/v1/traps").handler(trapHandler::handleClearTraps);
 
-        // Trap Profiles
         router.post("/api/v1/trap-profiles").handler(trapHandler::handleSaveProfile);
         router.get("/api/v1/trap-profiles").handler(trapHandler::handleListProfiles);
         router.put("/api/v1/trap-profiles/:id").handler(trapHandler::handleSaveProfile);
         router.delete("/api/v1/trap-profiles/:id").handler(trapHandler::handleDeleteProfile);
 
-        // Trap Forward Targets
         router.post("/api/v1/trap-forward-targets").handler(trapHandler::handleSaveForwardTarget);
         router.get("/api/v1/trap-forward-targets").handler(trapHandler::handleListForwardTargets);
         router.put("/api/v1/trap-forward-targets/:id").handler(trapHandler::handleSaveForwardTarget);
         router.delete("/api/v1/trap-forward-targets/:id").handler(trapHandler::handleDeleteForwardTarget);
 
-        // 5. Start HTTP & WebSocket Server
+        // start HTTP & websocket
         vertx.createHttpServer()
             .webSocketHandler(ws -> {
                 String path = ws.path();
@@ -181,10 +178,6 @@ public class HttpServerVerticle extends AbstractVerticle {
         String sysProp = System.getProperty("http.port");
         if (sysProp != null && !sysProp.isBlank()) {
             return Integer.parseInt(sysProp);
-        }
-        String envPort = System.getenv("HTTP_PORT");
-        if (envPort != null && !envPort.isBlank()) {
-            return Integer.parseInt(envPort);
         }
         return 8085;
     }

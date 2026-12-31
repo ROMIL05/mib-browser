@@ -20,9 +20,9 @@ public class MainVerticle extends AbstractVerticle
     @Override
     public void start(Promise<Void> startPromise)
     {
-        log.info("Starting SNMP MIB Browser Reactive Server...");
+        log.info("Starting SNMP MIB Browser Server...");
 
-        DeploymentOptions executorOptions = new DeploymentOptions()
+        DeploymentOptions workerOptions = new DeploymentOptions()
                 .setWorker(true)
                 .setWorkerPoolSize(10)
                 .setWorkerPoolName("snmp-go-worker-pool")
@@ -31,7 +31,7 @@ public class MainVerticle extends AbstractVerticle
         DeploymentOptions standardOptions = new DeploymentOptions()
                 .setConfig(config());
 
-        vertx.deployVerticle(GoProcessExecutorVerticle.class.getName(), executorOptions)
+        vertx.deployVerticle(GoProcessExecutorVerticle.class.getName(), workerOptions)
                 .compose(id -> {
                     log.info("GoProcessExecutorVerticle deployed [{}]", id);
                     return vertx.deployVerticle(ConfigVerticle.class.getName(), standardOptions);
@@ -58,7 +58,7 @@ public class MainVerticle extends AbstractVerticle
                 })
                 .onSuccess(id -> {
                     log.info("HttpServerVerticle deployed [{}]", id);
-                    log.info(" REST Gateway: http://localhost:{}", config().getInteger("http.port", 8080));
+                    log.info("REST Gateway: http://localhost:{}", config().getInteger("http.port", 8085));
                     startPromise.complete();
                 })
                 .onFailure(err -> {

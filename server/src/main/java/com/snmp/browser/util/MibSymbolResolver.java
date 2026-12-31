@@ -11,10 +11,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 
-/**
- * Resolves MIB symbol names (including custom PostgreSQL MIB symbols with optional instance suffix)
- * into numeric OIDs via EventBus before dispatching requests to the Go engine.
- */
 public final class MibSymbolResolver {
 
     private static final Pattern NUMERIC_OID_PATTERN = Pattern.compile("\\d+(?:\\.\\d+)*");

@@ -2,9 +2,6 @@ package com.snmp.browser.model;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
-/**
- * representing an SNMP Target.
- */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class SnmpTarget {
 

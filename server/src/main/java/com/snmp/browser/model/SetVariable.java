@@ -2,9 +2,6 @@ package com.snmp.browser.model;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
-/**
- * for SNMP_SET variables.
- */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class SetVariable {
 

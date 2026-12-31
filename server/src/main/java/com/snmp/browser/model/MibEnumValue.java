@@ -2,9 +2,6 @@ package com.snmp.browser.model;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
-/**
- * Enterprise JavaBean representing a named integer enumeration in a MIB object.
- */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class MibEnumValue {
 

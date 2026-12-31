@@ -2,9 +2,6 @@ package com.snmp.browser.model;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
-/**
- * Response Envelope from Go Engine.
- */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class ResponseEnvelope {
 

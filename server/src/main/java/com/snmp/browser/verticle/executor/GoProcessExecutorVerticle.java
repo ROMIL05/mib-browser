@@ -29,7 +29,6 @@ public class GoProcessExecutorVerticle extends AbstractVerticle {
 
     @Override
     public void start(Promise<Void> startPromise) {
-        // Resolve Go binary path from configuration or fallback to standard location
         this.binaryPath = config().getString("engine.binary.path");
         if (this.binaryPath == null || this.binaryPath.isBlank()) {
             File localBin = new File("../engine/bin/snmp-engine");
@@ -48,7 +47,7 @@ public class GoProcessExecutorVerticle extends AbstractVerticle {
 
         log.info("GoProcessExecutorVerticle initialized with binary path: {}", this.binaryPath);
 
-        // Register Event Bus consumer for on-demand short-lived execution (including periodic graphing ticks)
+        // Register event bus consumer
         vertx.eventBus().<JsonObject>consumer(EventBusAddresses.PROCESS_EXECUTE, this::handleExecute);
 
         startPromise.complete();
@@ -119,13 +118,11 @@ public class GoProcessExecutorVerticle extends AbstractVerticle {
 
         Process process = pb.start();
 
-        // 1. Write request JSON to Go's stdin, then flush & close immediately to send EOF
         try (Writer writer = new OutputStreamWriter(process.getOutputStream(), StandardCharsets.UTF_8)) {
             writer.write(jsonPayload);
             writer.flush();
         }
 
-        // 2. Drain merged stdout asynchronously so process.waitFor enforces real watchdog deadline
         StringBuilder stdoutOutput = new StringBuilder();
         Thread stdoutReader = new Thread(() -> {
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
@@ -140,7 +137,6 @@ public class GoProcessExecutorVerticle extends AbstractVerticle {
         stdoutReader.setDaemon(true);
         stdoutReader.start();
 
-        // 3. Action-aware watchdog enforcement
         long watchdogMs = computeWatchdogMs(request);
         boolean finished = process.waitFor(watchdogMs, TimeUnit.MILLISECONDS);
 
@@ -174,7 +170,6 @@ public class GoProcessExecutorVerticle extends AbstractVerticle {
             );
         }
 
-        // 4. Deserialize ResponseEnvelope from stdout
         try {
             return mapper.readValue(rawOutput, ResponseEnvelope.class);
         } catch (Exception parseEx) {

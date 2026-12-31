@@ -3,9 +3,6 @@ package com.snmp.browser.model;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.UUID;
 
-/**
- * Request Envelope for Go Engine execution.
- */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class RequestEnvelope {
 

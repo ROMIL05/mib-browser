@@ -4,10 +4,6 @@ import io.vertx.core.json.JsonObject;
 
 import java.lang.management.ManagementFactory;
 
-/**
- * Computes dynamic, system-resource-aware Go worker concurrency and timeout budgets
- * for network discovery operations inside Vert.x so frontend clients never manage low-level tuning.
- */
 public final class AdaptiveScanPlanner {
 
     private static final int MIN_CONCURRENCY = 16;

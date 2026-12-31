@@ -4,9 +4,6 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 
 import java.util.Map;
 
-/**
- * Enterprise JavaBean DTO for structured SNMP Table Viewer requests.
- */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class SnmpTableRequest {
 
