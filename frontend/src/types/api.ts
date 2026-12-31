@@ -174,7 +174,7 @@ export interface ScanJobSummary {
   status: string
   startedAt: string
   completedAt?: string
-  error?: string
+  error?: string | SnmpError
   summary?: {
     totalHosts: number
     durationMs: number
