@@ -14,16 +14,9 @@ import (
 func main() {
 	// Parse CLI routing flags
 	actionFlag := flag.String("action", "EXECUTE", "Action mode: EXECUTE | LISTEN_TRAPS")
-	versionFlag := flag.Bool("version", false, "Print engine version and exit")
 	hostFlag := flag.String("host", "0.0.0.0", "Bind IP address for LISTEN_TRAPS mode")
 	portFlag := flag.Int("port", 10162, "UDP port for LISTEN_TRAPS mode")
 	flag.Parse()
-
-	// Handle version request
-	if *versionFlag {
-		fmt.Printf("snmp-engine version %s\n", cli.EngineVersion)
-		os.Exit(0)
-	}
 
 	// Route based on execution mode
 	switch *actionFlag {

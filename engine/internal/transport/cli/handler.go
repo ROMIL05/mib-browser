@@ -15,9 +15,6 @@ import (
 	"snmp-engine/internal/service/trap"
 )
 
-// EngineVersion defines the current engine release
-const EngineVersion = "1.0.0"
-
 // Handler manages standard I/O streams and delegates parsed requests to controllers.
 type Handler struct {
 	in           io.Reader
