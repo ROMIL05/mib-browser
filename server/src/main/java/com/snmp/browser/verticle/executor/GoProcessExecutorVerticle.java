@@ -47,8 +47,8 @@ public class GoProcessExecutorVerticle extends AbstractVerticle {
 
         log.info("GoProcessExecutorVerticle initialized with binary path: {}", this.binaryPath);
 
-        // Register event bus consumer
-        vertx.eventBus().<JsonObject>consumer(EventBusAddresses.PROCESS_EXECUTE, this::handleExecute);
+        // Register event bus localConsumer
+        vertx.eventBus().<JsonObject>localConsumer(EventBusAddresses.PROCESS_EXECUTE, this::handleExecute);
 
         startPromise.complete();
     }

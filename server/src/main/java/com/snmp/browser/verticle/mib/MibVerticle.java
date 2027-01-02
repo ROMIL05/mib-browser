@@ -50,12 +50,12 @@ public class MibVerticle extends AbstractVerticle {
             .onSuccess(v -> {
                 this.mibService = new MibServiceImpl(vertx, this.repository);
 
-                vertx.eventBus().<JsonObject>consumer(EventBusAddresses.MIB_UPLOAD, this::handleUpload);
-                vertx.eventBus().<JsonObject>consumer(EventBusAddresses.MIB_LIST, this::handleList);
-                vertx.eventBus().<JsonObject>consumer(EventBusAddresses.MIB_DELETE, this::handleDelete);
-                vertx.eventBus().<JsonObject>consumer(EventBusAddresses.MIB_TREE, this::handleTree);
-                vertx.eventBus().<JsonObject>consumer(EventBusAddresses.MIB_RESOLVE_OID, this::handleLookup);
-                vertx.eventBus().<JsonObject>consumer(EventBusAddresses.MIB_SEARCH, this::handleSearch);
+                vertx.eventBus().<JsonObject>localConsumer(EventBusAddresses.MIB_UPLOAD, this::handleUpload);
+                vertx.eventBus().<JsonObject>localConsumer(EventBusAddresses.MIB_LIST, this::handleList);
+                vertx.eventBus().<JsonObject>localConsumer(EventBusAddresses.MIB_DELETE, this::handleDelete);
+                vertx.eventBus().<JsonObject>localConsumer(EventBusAddresses.MIB_TREE, this::handleTree);
+                vertx.eventBus().<JsonObject>localConsumer(EventBusAddresses.MIB_RESOLVE_OID, this::handleLookup);
+                vertx.eventBus().<JsonObject>localConsumer(EventBusAddresses.MIB_SEARCH, this::handleSearch);
 
                 log.info("✓ MibVerticle successfully started");
                 startPromise.complete();

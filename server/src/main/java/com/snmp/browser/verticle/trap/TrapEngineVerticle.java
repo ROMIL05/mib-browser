@@ -84,7 +84,7 @@ public class TrapEngineVerticle extends AbstractVerticle {
         this.repository.init()
             .compose(v -> this.trapService.warmCaches())
             .onSuccess(v -> {
-                registerConsumers();
+                registerlocalConsumers();
                 if (enabled) {
                     startDaemon();
                 } else {
@@ -113,32 +113,32 @@ public class TrapEngineVerticle extends AbstractVerticle {
         }
     }
 
-    private void registerConsumers() {
-        vertx.eventBus().<JsonObject>consumer(EventBusAddresses.TRAP_LIST, this::handleListTraps);
-        vertx.eventBus().<JsonObject>consumer(EventBusAddresses.TRAP_GET, this::handleGetTrap);
-        vertx.eventBus().<JsonObject>consumer(EventBusAddresses.TRAP_CLEAR, this::handleClearTraps);
+    private void registerlocalConsumers() {
+        vertx.eventBus().<JsonObject>localConsumer(EventBusAddresses.TRAP_LIST, this::handleListTraps);
+        vertx.eventBus().<JsonObject>localConsumer(EventBusAddresses.TRAP_GET, this::handleGetTrap);
+        vertx.eventBus().<JsonObject>localConsumer(EventBusAddresses.TRAP_CLEAR, this::handleClearTraps);
 
-        vertx.eventBus().<JsonObject>consumer(EventBusAddresses.TRAP_LISTENER_STATUS, this::handleListenerStatus);
-        vertx.eventBus().<JsonObject>consumer(EventBusAddresses.TRAP_LISTENER_START, msg -> {
+        vertx.eventBus().<JsonObject>localConsumer(EventBusAddresses.TRAP_LISTENER_STATUS, this::handleListenerStatus);
+        vertx.eventBus().<JsonObject>localConsumer(EventBusAddresses.TRAP_LISTENER_START, msg -> {
             startDaemon();
             msg.reply(buildStatusJson());
         });
-        vertx.eventBus().<JsonObject>consumer(EventBusAddresses.TRAP_LISTENER_STOP, msg -> {
+        vertx.eventBus().<JsonObject>localConsumer(EventBusAddresses.TRAP_LISTENER_STOP, msg -> {
             stopDaemon();
             msg.reply(buildStatusJson());
         });
-        vertx.eventBus().<JsonObject>consumer(EventBusAddresses.TRAP_LISTENER_CONFIG, this::handleListenerConfig);
+        vertx.eventBus().<JsonObject>localConsumer(EventBusAddresses.TRAP_LISTENER_CONFIG, this::handleListenerConfig);
 
-        vertx.eventBus().<JsonObject>consumer(EventBusAddresses.TRAP_PROFILE_SAVE, this::handleSaveProfile);
-        vertx.eventBus().<JsonObject>consumer(EventBusAddresses.TRAP_PROFILE_LIST, this::handleListProfiles);
-        vertx.eventBus().<JsonObject>consumer(EventBusAddresses.TRAP_PROFILE_DELETE, this::handleDeleteProfile);
+        vertx.eventBus().<JsonObject>localConsumer(EventBusAddresses.TRAP_PROFILE_SAVE, this::handleSaveProfile);
+        vertx.eventBus().<JsonObject>localConsumer(EventBusAddresses.TRAP_PROFILE_LIST, this::handleListProfiles);
+        vertx.eventBus().<JsonObject>localConsumer(EventBusAddresses.TRAP_PROFILE_DELETE, this::handleDeleteProfile);
 
-        vertx.eventBus().<JsonObject>consumer(EventBusAddresses.TRAP_FORWARD_TARGET_SAVE, this::handleSaveTarget);
-        vertx.eventBus().<JsonObject>consumer(EventBusAddresses.TRAP_FORWARD_TARGET_LIST, this::handleListTargets);
-        vertx.eventBus().<JsonObject>consumer(EventBusAddresses.TRAP_FORWARD_TARGET_DELETE, this::handleDeleteTarget);
+        vertx.eventBus().<JsonObject>localConsumer(EventBusAddresses.TRAP_FORWARD_TARGET_SAVE, this::handleSaveTarget);
+        vertx.eventBus().<JsonObject>localConsumer(EventBusAddresses.TRAP_FORWARD_TARGET_LIST, this::handleListTargets);
+        vertx.eventBus().<JsonObject>localConsumer(EventBusAddresses.TRAP_FORWARD_TARGET_DELETE, this::handleDeleteTarget);
 
         // Immediately invalidate device cache when Connection Manager adds/updates/deletes a device
-        vertx.eventBus().<JsonObject>consumer(EventBusAddresses.CONFIG_TARGET_CHANGED, msg -> {
+        vertx.eventBus().<JsonObject>localConsumer(EventBusAddresses.CONFIG_TARGET_CHANGED, msg -> {
             trapService.refreshDeviceCache();
         });
     }

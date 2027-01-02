@@ -12,9 +12,6 @@ import org.slf4j.LoggerFactory;
 
 import java.util.NoSuchElementException;
 
-/**
- * Vert.x Event Bus Adapter Verticle for live SNMP polling and time-series graphing sessions.
- */
 public class PollingVerticle extends AbstractVerticle {
 
     private static final Logger log = LoggerFactory.getLogger(PollingVerticle.class);
@@ -35,10 +32,10 @@ public class PollingVerticle extends AbstractVerticle {
             : config().getJsonObject("polling", new JsonObject());
         this.pollingService = new PollingServiceImpl(vertx, pollingConfig);
 
-        vertx.eventBus().<JsonObject>consumer(EventBusAddresses.POLLING_SUBSCRIBE, this::handleSubscribe);
-        vertx.eventBus().<JsonObject>consumer(EventBusAddresses.POLLING_UNSUBSCRIBE, this::handleUnsubscribe);
-        vertx.eventBus().<JsonObject>consumer(EventBusAddresses.POLLING_LIST, this::handleList);
-        vertx.eventBus().<JsonObject>consumer(EventBusAddresses.POLLING_SAMPLES, this::handleSamples);
+        vertx.eventBus().<JsonObject>localConsumer(EventBusAddresses.POLLING_SUBSCRIBE, this::handleSubscribe);
+        vertx.eventBus().<JsonObject>localConsumer(EventBusAddresses.POLLING_UNSUBSCRIBE, this::handleUnsubscribe);
+        vertx.eventBus().<JsonObject>localConsumer(EventBusAddresses.POLLING_LIST, this::handleList);
+        vertx.eventBus().<JsonObject>localConsumer(EventBusAddresses.POLLING_SAMPLES, this::handleSamples);
 
         log.info("✓ PollingVerticle successfully started");
         startPromise.complete();

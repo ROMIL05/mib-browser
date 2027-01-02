@@ -14,11 +14,6 @@ import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 
-/**
- * WebSocket handler for live SNMP Trap streaming (/ws/traps and /api/v1/ws/traps).
- * Subscribing or closing a socket only attaches/detaches an Event Bus consumer;
- * it never stops the always-on Go LISTEN_TRAPS daemon.
- */
 public class TrapWebSocketHandler {
 
     private static final Logger log = LoggerFactory.getLogger(TrapWebSocketHandler.class);
@@ -46,7 +41,7 @@ public class TrapWebSocketHandler {
 
         log.info("Trap WebSocket connected [{}] path={} query={}", wsId, path, ws.query());
 
-        MessageConsumer<JsonObject> consumer = vertx.eventBus().<JsonObject>consumer(
+        MessageConsumer<JsonObject> consumer = vertx.eventBus().<JsonObject>localConsumer(
             EventBusAddresses.TRAP_INCOMING_STREAM,
             busMsg -> {
                 if (ws.isClosed() || busMsg.body() == null) {

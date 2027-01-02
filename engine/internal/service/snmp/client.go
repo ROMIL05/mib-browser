@@ -10,8 +10,9 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/gosnmp/gosnmp"
 	"snmp-engine/internal/domain/model"
+
+	"github.com/gosnmp/gosnmp"
 )
 
 const (

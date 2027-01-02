@@ -100,7 +100,7 @@ public class PollingWebSocketHandler {
             String topic = sessionInfo.getString("topic");
 
             if (!topicConsumers.containsKey(sessionId) && !ws.isClosed()) {
-                MessageConsumer<JsonObject> consumer = vertx.eventBus().<JsonObject>consumer(topic, busMsg -> {
+                MessageConsumer<JsonObject> consumer = vertx.eventBus().<JsonObject>localConsumer(topic, busMsg -> {
                     if (!ws.isClosed() && busMsg.body() != null) {
                         writeFrame(ws, busMsg.body());
                     }

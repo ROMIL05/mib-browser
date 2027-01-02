@@ -24,10 +24,10 @@ public class ScannerVerticle extends AbstractVerticle {
         JsonObject scannerConfig = config().getJsonObject("scanner", new JsonObject());
         this.scannerService = new ScannerServiceImpl(vertx, scannerConfig);
 
-        vertx.eventBus().<JsonObject>consumer(EventBusAddresses.SCANNER_START, this::handleScan);
-        vertx.eventBus().<JsonObject>consumer(EventBusAddresses.SCANNER_CREDENTIALS, this::handleCheckCredentials);
-        vertx.eventBus().<JsonObject>consumer(EventBusAddresses.SCANNER_STATUS, this::handleJobStatus);
-        vertx.eventBus().<JsonObject>consumer(EventBusAddresses.SCANNER_JOBS_LIST, this::handleListJobs);
+        vertx.eventBus().<JsonObject>localConsumer(EventBusAddresses.SCANNER_START, this::handleScan);
+        vertx.eventBus().<JsonObject>localConsumer(EventBusAddresses.SCANNER_CREDENTIALS, this::handleCheckCredentials);
+        vertx.eventBus().<JsonObject>localConsumer(EventBusAddresses.SCANNER_STATUS, this::handleJobStatus);
+        vertx.eventBus().<JsonObject>localConsumer(EventBusAddresses.SCANNER_JOBS_LIST, this::handleListJobs);
 
         log.info("ScannerVerticle successfully started");
         startPromise.complete();

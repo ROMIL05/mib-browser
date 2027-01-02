@@ -61,11 +61,11 @@ public class ConfigVerticle extends AbstractVerticle {
                 this.profileService = new DeviceProfileServiceImpl(this.repository);
 
                 // Register Event Bus handlers
-                vertx.eventBus().<JsonObject>consumer(EventBusAddresses.CONFIG_TARGET_SAVE, this::handleSave);
-                vertx.eventBus().<JsonObject>consumer(EventBusAddresses.CONFIG_TARGET_GET, this::handleGet);
-                vertx.eventBus().<JsonObject>consumer(EventBusAddresses.CONFIG_TARGET_LIST, this::handleList);
-                vertx.eventBus().<JsonObject>consumer(EventBusAddresses.CONFIG_TARGET_DELETE, this::handleDelete);
-                vertx.eventBus().<JsonObject>consumer(EventBusAddresses.CONFIG_TARGET_TEST, this::handleTestConnection);
+                vertx.eventBus().<JsonObject>localConsumer(EventBusAddresses.CONFIG_TARGET_SAVE, this::handleSave);
+                vertx.eventBus().<JsonObject>localConsumer(EventBusAddresses.CONFIG_TARGET_GET, this::handleGet);
+                vertx.eventBus().<JsonObject>localConsumer(EventBusAddresses.CONFIG_TARGET_LIST, this::handleList);
+                vertx.eventBus().<JsonObject>localConsumer(EventBusAddresses.CONFIG_TARGET_DELETE, this::handleDelete);
+                vertx.eventBus().<JsonObject>localConsumer(EventBusAddresses.CONFIG_TARGET_TEST, this::handleTestConnection);
 
                 log.info("ConfigVerticle successfully connected to PostgreSQL");
                 startPromise.complete();
